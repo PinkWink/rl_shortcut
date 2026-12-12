@@ -50,3 +50,4 @@ articulations very slowly).
 `motions/*.npz` are converted with `tools/convert_motion.py` from
 [openhe/g1-retargeted-motions](https://huggingface.co/datasets/openhe/g1-retargeted-motions) (MIT):
 `walk.npz` = ACCAD `B3_-_walk1_stageii` frames 42-155, `bruce_lee.npz` = kungfu `Bruce_Lee_pose`.
+The .pkl files are saved with joblib; `scripts/install.sh` installs it (an older install needs `pip install joblib==1.6.0`).
