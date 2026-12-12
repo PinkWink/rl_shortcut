@@ -161,5 +161,6 @@ python scripts/play.py --task g1 --motion bruce_lee --checkpoint models/g1_bruce
 ### 더 해 볼 것
 
 - `tools/convert_motion.py` 로 `openhe/g1-retargeted-motions` 의 다른 동작(춤 · 달리기 등)을 `.npz` 로 바꿔 `--motion` 으로 학습
+- `convert_motion.py` 는 `joblib` 이 필요함 · 2026-12-12 이전에 설치한 PC 는 가상환경을 켠 채 `pip install joblib==1.6.0` 을 한 번 실행 (그 뒤의 `install.sh` 는 함께 설치함)
 - Go2 에 거친 지형(Isaac Lab 의 `TerrainGeneratorCfg`)을 넣고 높이 지도 관측을 추가해 계단 오르기
 - Isaac Lab 의 다른 예제: `python IsaacLab/scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Velocity-Rough-Unitree-Go2-v0 --headless`
