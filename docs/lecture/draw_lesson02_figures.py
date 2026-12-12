@@ -53,7 +53,7 @@ def folders():
             ("  IsaacLab/", "Isaac Lab 2.3.2 소스 (install.sh 가 git clone)", C["teal"]),
             ("  rl_shortcut/", "환경 코드: pendulum_env · pinky_env · go2_env · g1_env · ppo", C["yellow"]),
             ("  scripts/", "실행 파일: train · play · 물리 실험 · Pinky · Go2 · G1", C["yellow"]),
-            ("  assets/ · motions/", "역진자 키트 · Pinky Pro · 핑크시티 (USD) · G1 레퍼런스 동작 2개", C["green"]),
+            ("  assets/ · motions/", "역진자 키트 · Pinky Pro · 핑크시티 (USD) · G1 reference 동작 2개", C["green"]),
             ("  checkpoints/ · tools/", "미리 학습한 정책 5개 · 모델 · 동작 변환 도구", C["green"]),
             ("  logs/<실험>/<날짜_시각>/", "학습할 때 생기는 체크포인트 · TensorBoard 기록", C["grey"]),
             ("  datasets/pinky_road/", "⑥ 페이지에서 모으는 도로 인식 데이터 (영상 400장)", C["grey"])]
@@ -73,14 +73,14 @@ def scripts_map():
             ("physics_drop.py", "공 3개 낙하: 반발 계수 · dt", "③", C["blue"]),
             ("physics_parallel.py", "Go2 N 대 병렬 물리 속도", "③", C["blue"]),
             ("pendulum_check.py", "키트 진자 흔들림 주기 vs 이론", "④", C["teal"]),
-            ("pinky_dataset.py", "핑크시티에서 영상 + 자동 라벨 400장", "⑥", C["purple"]),
-            ("pinky_yolo.py", "YOLO 세그먼테이션 학습 · 확인", "⑥", C["purple"]),
+            ("pinky_dataset.py", "핑크시티에서 영상 + 자동 label 400장", "⑥", C["purple"]),
+            ("pinky_yolo.py", "YOLO segmentation 학습 · 확인", "⑥", C["purple"]),
             ("train.py --task pendulum | pinky | go2 | g1", "PPO 학습 → logs/<실험>/", "⑤⑦⑩⑪⑫", C["purple"]),
             ("play.py --task ...", "학습한 정책 실행 · 평가 · 영상", "⑤⑦⑩⑪⑫", C["purple"]),
             ("get_model.sh <이름>.pt", "강사에게 받은 모델: 다운로드 폴더 → models/", "⑤⑥⑦⑩⑪⑫", C["purple"]),
             ("go2_inspect.py", "go2.usd 의 링크 · 관절 · 순서", "⑧", C["yellow"]),
             ("go2_stand.py", "PD 모터로 서 있기 (kp 비교)", "⑧", C["yellow"]),
-            ("g1_motion.py", "G1 레퍼런스 동작 재생", "⑪⑫", C["red"])]
+            ("g1_motion.py", "G1 reference 동작 재생", "⑪⑫", C["red"])]
     for i, (name, what, page, fc) in enumerate(rows):
         y = 9.53 - i * 0.68
         rbox(ax, 0.3, y, 6.4, 0.56, name, fc=fc, tfs=10.5, lw=1.0)

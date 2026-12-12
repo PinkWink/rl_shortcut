@@ -2,13 +2,13 @@
 
 ### 네 단계
 
-![걷기 정책 → 쿵푸 레퍼런스 → 쿵푸 학습 → 쿵푸 추론](l10_flow.png){width=1000}
+![걷기 정책 → 쿵푸 reference → 쿵푸 학습 → 쿵푸 추론](l10_flow.png){width=1000}
 
 - 질문: ⑪ 페이지에서 걷기를 익힌 G1 에게 이소룡의 쿵푸 동작을 보여 주면 따라 할 수 있을까?
 - 환경 코드는 그대로
-- `--motion` 으로 레퍼런스만 변경 · `--checkpoint` 로 어느 정책을 쓸지 선택
+- `--motion` 으로 reference 만 변경 · `--checkpoint` 로 어느 정책을 쓸지 선택
 
-### 터미널: 레퍼런스 재생 (이소룡 쿵푸)
+### 터미널: reference 재생 (이소룡 쿵푸)
 
 ```bash
 cd ~/rl_shortcut
@@ -16,16 +16,16 @@ source scripts/env.sh
 python scripts/g1_motion.py --motion bruce_lee
 ```
 
-### 실행 결과: 레퍼런스 bruce_lee
+### 실행 결과: reference bruce_lee
 
-![레퍼런스: bruce_lee (11초)](l10_ref_bruce_lee.png){width=1000}
+![reference: bruce_lee (11초)](l10_ref_bruce_lee.png){width=1000}
 
-- 낮게 앉는 자세(골반 0.31 m) · 몸통 회전 · 발차기 포함
-- 걷기(골반 0.75 ~ 0.84 m, 앞으로 이동)와는 전혀 다른 동작
+- 낮게 앉는 자세(pelvis 0.31 m) · 몸통 회전 · 발차기 포함
+- 걷기(pelvis 0.75 ~ 0.84 m, 앞으로 이동)와는 전혀 다른 동작
 
 ## 2. 걷기 정책에게 쿵푸를 시키면
 
-### 터미널: 걷기 정책 + 쿵푸 레퍼런스
+### 터미널: 걷기 정책 + 쿵푸 reference
 
 ```bash
 cd ~/rl_shortcut
@@ -33,23 +33,23 @@ source scripts/env.sh
 python scripts/play.py --task g1 --motion bruce_lee --checkpoint g1_walk
 ```
 
-- `--motion bruce_lee` = 관측의 레퍼런스 30개가 쿵푸 동작으로 바뀜
+- `--motion bruce_lee` = 관측의 reference 30개가 쿵푸 동작으로 바뀜
 - `--checkpoint g1_walk` = 정책은 ⑪ 페이지의 걷기 정책 (`logs/g1_walk/` 의 최신, 없으면 `checkpoints/g1_walk.pt`)
 
 ### 실행 결과: 화면
 
-![걷기 정책 + 쿵푸 레퍼런스](l10_walk_on_bruce_lee.png){width=1000}
+![걷기 정책 + 쿵푸 reference](l10_walk_on_bruce_lee.png){width=1000}
 
-- 시작은 쿵푸 레퍼런스의 자세(RSI) → 1초도 안 되어 균형을 잃고 넘어짐
+- 시작은 쿵푸 reference 의 자세(RSI) → 1초도 안 되어 균형을 잃고 넘어짐
 - 64 대가 12초 동안 **930 번** 넘어짐 · 시작해서 넘어지기까지 평균 약 0.8초
 
 ### 실행 결과: 터미널
 
 ![play.py 출력](l10_t_walk_on_bruce.png){width=1000}
 
-- 관절 오차 0.44 rad(25°) = 걷기 레퍼런스를 따라갈 때(0.074 rad)의 6배
+- 관절 오차 0.44 rad(25°) = 걷기 reference 를 따라갈 때(0.074 rad)의 6배
 - 관측에는 쿵푸 자세가 들어가지만 정책은 그런 목표를 받아 본 적이 없음
-- 걷기 정책이 아는 것 = **걷기 레퍼런스를 받았을 때 넘어지지 않고 따라가는 법**뿐
+- 걷기 정책이 아는 것 = **걷기 reference 를 받았을 때 넘어지지 않고 따라가는 법**뿐
 
 ## 3. 쿵푸 학습
 
@@ -61,7 +61,7 @@ source scripts/env.sh
 python scripts/train.py --task g1 --motion bruce_lee --headless
 ```
 
-- 코드는 한 줄도 바꾸지 않음 · 같은 보상 · 같은 관측 · 같은 PPO 설정에 레퍼런스만 쿵푸
+- 코드는 한 줄도 바꾸지 않음 · 같은 보상 · 같은 관측 · 같은 PPO 설정에 reference 만 쿵푸
 - 3000 iteration · 이 PC 에서 **43.6분** · 걷기(2000 it)보다 동작이 길고 다양해 더 오래 학습
 - 수업에서는 학습을 시작해 두고 처음 몇 분의 로그 변화를 본 뒤 중단 → 다음 절은 받은 모델로 진행 (5절: `--checkpoint models/g1_bruce_lee.pt`)
 
@@ -89,7 +89,7 @@ python scripts/train.py --task g1 --motion bruce_lee --headless
 
 ## 4. 쿵푸 정책으로 추론
 
-### 터미널: 쿵푸 정책 + 쿵푸 레퍼런스
+### 터미널: 쿵푸 정책 + 쿵푸 reference
 
 ```bash
 cd ~/rl_shortcut
@@ -99,25 +99,25 @@ python scripts/play.py --task g1 --motion bruce_lee
 
 ### 실행 결과: 화면
 
-![쿵푸 정책 + 쿵푸 레퍼런스](l10_play_bruce_lee.png){width=1000}
+![쿵푸 정책 + 쿵푸 reference](l10_play_bruce_lee.png){width=1000}
 
 ### 실행 결과: 터미널
 
-![play.py 출력: 쿵푸 레퍼런스, 그리고 걷기 레퍼런스](l10_t_play_bruce.png){width=1000}
+![play.py 출력: 쿵푸 reference, 그리고 걷기 reference](l10_t_play_bruce.png){width=1000}
 
-- 쿵푸 레퍼런스: 64 대가 12초 동안 한 번도 넘어지지 않음
+- 쿵푸 reference: 64 대가 12초 동안 한 번도 넘어지지 않음
 - 관절 오차 0.198 rad(11°)로 따라 함
 
 ### 네 경우 비교
 
-![정책 × 레퍼런스: 넘어짐과 관절 오차](l10_compare.png){width=1000}
+![정책 × reference: 넘어짐과 관절 오차](l10_compare.png){width=1000}
 
-- 각 정책은 **자기가 연습한 레퍼런스에서만** 넘어지지 않음
-- 쿵푸 정책도 걷기 레퍼런스를 주면 12초 동안 967 번 넘어짐
+- 각 정책은 **자기가 연습한 reference 에서만** 넘어지지 않음
+- 쿵푸 정책도 걷기 reference 를 주면 12초 동안 967 번 넘어짐
 
 ### 네 경우 비교: 해석
 
-- 관측의 레퍼런스 30개는 "무엇을 하라"는 명령처럼 보임 · 정책이 그 명령을 이해하는 범위는 학습 때 받아 본 명령까지
+- 관측의 reference 30개는 "무엇을 하라"는 명령처럼 보임 · 정책이 그 명령을 이해하는 범위는 학습 때 받아 본 명령까지
 - 쿵푸 정책의 오차(0.198 rad) > 걷기 정책(0.074 rad)
 - 더 어려운 동작은 더 오래 학습해도 완벽히 따라 하지는 못함
 
@@ -141,7 +141,7 @@ python scripts/play.py --task g1 --motion bruce_lee --checkpoint models/g1_bruce
 ```
 
 - `get_model.sh` = 다운로드 폴더의 파일을 작업 폴더의 `models/` 로 복사 (`~/rl_shortcut/models/g1_walk.pt`)
-- 첫 명령 = 걷기 정책 + 쿵푸 레퍼런스 (2절) · 둘째 명령 = 쿵푸 정책 + 쿵푸 레퍼런스 (4절)
+- 첫 명령 = 걷기 정책 + 쿵푸 reference (2절) · 둘째 명령 = 쿵푸 정책 + 쿵푸 reference (4절)
 - 출력의 `[play] models/...` 로 어느 모델인지 확인
 
 ### 실행 결과: 받은 모델

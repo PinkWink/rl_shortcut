@@ -18,13 +18,13 @@
 
 ### 모션 모방 (Motion Imitation)
 
-![사람 동작 → G1 관절 → 따라 하기 보상](l09_mimic.png){width=1000}
+![사람 동작 → G1 관절 → tracking 보상](l09_mimic.png){width=1000}
 
-- **레퍼런스(reference)** = 사람의 모션 캡처를 G1 의 관절 각도로 바꾼(리타게팅) 동작
-- 보상: 매 순간 레퍼런스와 같은 자세 · 같은 속도 · 같은 방향이면 높음 → 걸음새를 식으로 적는 대신 본보기를 보여 줌
-- 모방학습(앞 과정)과의 차이: 레퍼런스에는 **행동(모터 명령)이 없고 자세만** 있음 → 넘어지지 않으면서 그 자세를 만드는 모터 명령은 강화학습으로 찾음
+- **reference** = 사람의 모션 캡처를 G1 의 관절 각도로 바꾼(retargeting) 동작
+- 보상: 매 순간 reference 와 같은 자세 · 같은 속도 · 같은 방향이면 높음 → gait 를 식으로 적는 대신 reference 를 보여 줌
+- 모방학습(앞 과정)과의 차이: reference 에는 **행동(모터 명령)이 없고 자세만** 있음 → 넘어지지 않으면서 그 자세를 만드는 모터 명령은 강화학습으로 찾음
 
-## 2. 레퍼런스 동작 보기
+## 2. reference 동작 보기
 
 ### 모션 파일
 
@@ -34,7 +34,7 @@
 - `tools/convert_motion.py` 로 작은 `.npz` 로 바꿔 저장소에 포함
 - `walk.npz` = 사람 걷기 클립에서 시작과 끝이 자연스럽게 이어지는 구간(3.77초, 세 걸음) → 끝없이 반복 가능
 
-### 터미널: 레퍼런스 재생
+### 터미널: reference 재생
 
 ```bash
 cd ~/rl_shortcut
@@ -42,19 +42,19 @@ source scripts/env.sh
 python scripts/g1_motion.py --motion walk
 ```
 
-- 물리 없이 레퍼런스의 자세를 매 프레임 그대로 G1 에 적용
-- 정책이 따라 해야 할 "정답 동작"
+- 물리 없이 reference 의 자세를 매 프레임 그대로 G1 에 적용
+- 정책이 따라 해야 할 "reference 동작"
 
 ### 실행 결과: 화면
 
-![레퍼런스: 걷기](l09_ref_walk.png){width=1000}
+![reference: 걷기](l09_ref_walk.png){width=1000}
 
 ### 실행 결과: 터미널
 
 ![g1_motion.py 출력](l09_t_motion.png){width=1000}
 
 - 걷기: 3.77초에 3.98 m · 평균 약 1.06 m/s 로 전진
-- 골반 높이는 0.75 ~ 0.84 m 사이에서 오르내림
+- pelvis 높이는 0.75 ~ 0.84 m 사이에서 오르내림
 
 ## 3. 코드: rl_shortcut/g1_env.py
 
@@ -74,15 +74,15 @@ yaw_error = ObsTerm(func=yaw_error)                                      # 2
 ref_velocity = ObsTerm(func=ref_velocity)                                # 2
 ```
 
-### 관측: 몸 상태 77 + 레퍼런스 30
+### 관측: 몸 상태 77 + reference 30
 
 ![관측 107개의 구성](l09_obs.png){width=1000}
 
 - 앞의 6개(77개) = Go2 와 같은 "내 몸 상태"
-- 뒤의 4개(30개) = **레퍼런스가 지금 원하는 것**: 목표 자세 23 · 동작의 어디쯤인지 2 · 방향 오차 2 · 목표 이동 속도 2
-- 정책은 이 30개를 보고 다음 자세를 결정 → 레퍼런스를 바꾸면 같은 정책에도 다른 목표가 들어감 (⑫ 페이지에서 이용)
+- 뒤의 4개(30개) = **reference 가 지금 원하는 것**: 목표 자세 23 · 동작의 어디쯤인지 2 · 방향 오차 2 · 목표 이동 속도 2
+- 정책은 이 30개를 보고 다음 자세를 결정 → reference 를 바꾸면 같은 정책에도 다른 목표가 들어감 (⑫ 페이지에서 이용)
 
-### 레퍼런스 따라가기 보상 - track_joints 함수
+### reference tracking 보상 - track_joints 함수
 
 ```python
 # rl_shortcut/g1_env.py  (발췌)
@@ -95,9 +95,9 @@ def track_joints(env, scale=1.0, arms_only=False):
     return torch.exp(-scale * torch.sum(torch.square(q - target), dim=1))
 ```
 
-- `r.frame(env)` = 환경마다 지금 따라가야 할 레퍼런스 프레임 번호
+- `r.frame(env)` = 환경마다 지금 따라가야 할 reference 프레임 번호
 - 에피소드 시작 프레임 + 지난 시간 × 30 fps · 클립 끝에 닿으면 처음으로
-- 23개 관절 오차 제곱합이 0 이면 1 · 커질수록 0 (⑨ 페이지의 속도 따라가기와 같은 exp 모양)
+- 23개 관절 오차 제곱합이 0 이면 1 · 커질수록 0 (⑨ 페이지의 속도 tracking 과 같은 exp 모양)
 
 ### 보상 항목 - g1_env.py 발췌
 
@@ -117,7 +117,7 @@ height = RewTerm(func=track_height, weight=2.0)
 
 - 가장 큰 가중치(5) = 전신 자세
 - 팔은 다리보다 균형에 덜 중요해 쉽게 무시됨 → 따로 한 번 더(2)
-- 그 밖에 몸 기울기 · 발 미끄러짐 · 관절 속도 · 행동 변화 · 관절 한계에 작은 감점 (Go2 와 같은 역할)
+- 그 밖에 몸 기울기 · 발 미끄러짐 · 관절 속도 · 행동 변화 · 관절 한계에 작은 penalty (Go2 와 같은 역할)
 
 ### 시작 자세: RSI (앞부분) - g1_env.py 발췌
 
@@ -139,7 +139,7 @@ def reset_to_clip(env, env_ids):
 
 ![RSI: 동작의 아무 순간에서나 시작](l09_rsi.png){width=1000}
 
-- **RSI(Reference State Initialization)** = 리셋할 때 클립의 무작위 프레임을 골라 그 순간의 자세 · 관절 속도 · 몸통 높이 · 방향 · 이동 속도로 로봇을 놓음
+- **RSI(Reference State Initialization)** = 리셋할 때 클립의 무작위 프레임을 골라 그 순간의 자세 · 관절 속도 · pelvis 높이 · 방향 · 이동 속도로 로봇을 놓음
 - 항상 차렷 자세에서 시작하면: 첫 걸음에서 넘어지기만 반복 · 클립의 뒷부분은 연습할 기회 없음
 - RSI → 2048 대가 클립의 모든 순간을 고르게 연습
 
@@ -153,7 +153,7 @@ height_off = DoneTerm(func=height_off, params={"limit": 0.3})
 ```
 
 - 몸이 46°(0.8 rad) 넘게 기울면 종료
-- 골반 높이가 레퍼런스와 0.3 m 넘게 다르면(넘어짐) 종료
+- pelvis 높이가 reference 와 0.3 m 넘게 다르면(넘어짐) 종료
 - 에피소드는 최대 12초
 
 ## 4. 학습: 앞으로 걷기
@@ -194,20 +194,20 @@ python scripts/play.py --task g1 --motion walk
 
 ### 실행 결과: 화면
 
-![학습한 G1 이 레퍼런스를 따라 걷는다](l09_play.png){width=1000}
+![학습한 G1 이 reference 를 따라 걷는다](l09_play.png){width=1000}
 
 ### 실행 결과: 터미널
 
 ![play.py 출력: 넘어짐 · 관절 오차](l09_t_play.png){width=1000}
 
 - `fails` = 넘어져서 끝난 에피소드 수 · 64 대가 12초 동안 한 번도 넘어지지 않음
-- `joint error` = 23개 관절이 레퍼런스와 평균 몇 rad 다른지(RMS) · 0.074 rad ≈ 4.2°
+- `joint error` = 23개 관절이 reference 와 평균 몇 rad 다른지(RMS) · 0.074 rad ≈ 4.2°
 
 ### 학습을 짧게 하면
 
 ![iteration 별 관절 오차](l09_progress.png){width=1000}
 
-- 100 iteration 정책: 넘어지지는 않지만 자세가 레퍼런스와 꽤 다름 (0.275 rad ≈ 16°)
+- 100 iteration 정책: 넘어지지는 않지만 자세가 reference 와 꽤 다름 (0.275 rad ≈ 16°)
 - 300 iteration: 5.5° → 눈으로 보기에 이미 사람처럼 걸음
 
 ## 6. 학습을 못 했다면
@@ -229,7 +229,7 @@ python scripts/play.py --task g1 --motion walk --checkpoint models/g1_walk.pt
 
 - `get_model.sh` = 다운로드 폴더의 파일을 작업 폴더의 `models/` 로 복사 (`~/rl_shortcut/models/g1_walk.pt`)
 - `--checkpoint models/g1_walk.pt` = 이 파일의 정책으로 실행 · 출력의 `[play] models/g1_walk.pt` 로 확인
-- ⑫ 페이지의 걷기 정책 + 쿵푸 레퍼런스: `--checkpoint g1_walk` 대신 `--checkpoint models/g1_walk.pt`
+- ⑫ 페이지의 걷기 정책 + 쿵푸 reference: `--checkpoint g1_walk` 대신 `--checkpoint models/g1_walk.pt`
 
 ### 실행 결과: 받은 모델
 

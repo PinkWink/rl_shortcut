@@ -1,11 +1,11 @@
 ## 1. 무엇을 배우게 하나
 
-### 과제: 속도 명령 따라 걷기
+### task: 속도 명령 따라 걷기
 
 ![명령 (vx, vy, wz) 을 따라 걷기](l07_task.png){width=1000}
 
 - 정책은 매 순간 **속도 명령** 세 개를 받음: 앞뒤 vx · 옆 vy (각 -1 ~ 1 m/s) · 회전 wz (-1 ~ 1 rad/s)
-- "다리를 이렇게 움직여라"는 어디에도 없음 · 명령한 속도로 몸이 움직이면 점수 → 걸음새는 정책이 시행착오로 찾음
+- "다리를 이렇게 움직여라"는 어디에도 없음 · 명령한 속도로 몸이 움직이면 점수 → gait 는 정책이 시행착오로 찾음
 - Isaac Lab 의 평지 Go2 예제(`Isaac-Velocity-Flat-Unitree-Go2-v0`)와 같은 설계를 한 파일에 풀어 씀: `rl_shortcut/go2_env.py`
 
 ### 역진자와 무엇이 달라졌나
@@ -29,8 +29,8 @@ class SceneCfg(InteractiveSceneCfg):
 ```
 
 - 모든 링크의 접촉력 측정
-- 발(`.*_foot`): 언제 떴다 닿았는지(공중 시간)
-- 몸통(`base`): 바닥에 닿았는지(넘어짐)
+- 발(`.*_foot`): 언제 떴다 닿았는지(air time)
+- `base`: 바닥에 닿았는지(넘어짐)
 
 ### 명령 (코드) - CommandsCfg
 
@@ -69,7 +69,7 @@ class ActionsCfg:
 
 ![관측 48개의 구성](l07_obs.png){width=1000}
 
-- `projected_gravity` = 몸통 좌표에서 본 중력 방향 → 몸이 얼마나 기울었는지 (평평하면 (0, 0, -1))
+- `projected_gravity` = base 좌표에서 본 중력 방향 → 몸이 얼마나 기울었는지 (평평하면 (0, 0, -1))
 - `noise=Unoise(...)` = 학습 때 관측에 작은 잡음 추가 → 실제 센서의 잡음에 흔들리지 않는 정책
 - `play.py` 에서는 잡음을 끔
 
@@ -86,7 +86,7 @@ joint_vel = ObsTerm(func=mdp.joint_vel_rel, noise=Unoise(n_min=-1.5, n_max=1.5))
 actions = ObsTerm(func=mdp.last_action)                                                     # 12
 ```
 
-### 이벤트: 무작위화 (코드) - EventsCfg 발췌
+### 이벤트: Domain Randomization (코드) - EventsCfg 발췌
 
 ```python
 # rl_shortcut/go2_env.py  (발췌)
@@ -100,8 +100,8 @@ base_mass = EventTerm(func=mdp.randomize_rigid_body_mass, mode="startup",
 ```
 
 - `mode="startup"` = 처음 한 번, 환경마다 다르게 설정
-- 몸통 질량 -1 ~ +3 kg 변경 → 짐을 얹은 로봇 · 가벼운 로봇이 섞여 학습
-- 물리 값을 일부러 흩뜨리는 것 = **도메인 무작위화(domain randomization)** · 시뮬레이터와 실물의 차이를 견디게 하는 대표적인 방법
+- base 질량 -1 ~ +3 kg 변경 → 짐을 얹은 로봇 · 가벼운 로봇이 섞여 학습
+- 물리 값을 일부러 흩뜨리는 것 = **Domain Randomization** · 시뮬레이터와 실물의 차이를 견디게 하는 대표적인 방법
 
 ### 이벤트: 리셋 (코드) - EventsCfg 발췌
 
@@ -121,9 +121,9 @@ reset_joints = EventTerm(func=mdp.reset_joints_by_scale, mode="reset",
 
 ### 보상 항목
 
-![보상: 따라가기 + 걸음새 + 감점](l07_rewards.png){width=1000}
+![보상: tracking + gait + penalty](l07_rewards.png){width=1000}
 
-### 따라가기 · 걸음새 보상 (코드) - RewardsCfg 발췌
+### tracking · gait 보상 (코드) - RewardsCfg 발췌
 
 ```python
 # rl_shortcut/go2_env.py  (발췌)
@@ -136,15 +136,15 @@ feet_air_time = RewTerm(func=loco.feet_air_time, weight=0.25,
                                 "command_name": "base_velocity", "threshold": 0.5})
 ```
 
-### 따라가기 보상의 모양
+### tracking 보상의 모양
 
 ![exp(-오차² / std²)](l07_exp.png){width=1000}
 
 - 속도 오차 0 이면 1 · 커질수록 0 → "빠를수록 좋다"가 아니라 "명령에 가까울수록 좋다"
-- 따라가기 보상만 있으면: 발을 질질 끌거나 몸을 떨면서도 속도를 맞춤
-- → 감점 항목으로 "보기 좋고 몸에 무리가 없는" 걸음 유도
+- tracking 보상만 있으면: 발을 질질 끌거나 몸을 떨면서도 속도를 맞춤
+- → penalty 항목으로 "보기 좋고 몸에 무리가 없는" 걸음 유도
 
-### 감점 항목 (코드) - RewardsCfg 발췌
+### penalty 항목 (코드) - RewardsCfg 발췌
 
 ```python
 # rl_shortcut/go2_env.py  (이어서)
@@ -158,9 +158,9 @@ hip_deviation = RewTerm(func=mdp.joint_deviation_l1, weight=-0.2,
                         params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint")})
 ```
 
-- 몸통이 위아래로 튀거나(`lin_vel_z`) · 구르거나(`ang_vel_xy`) · 기울면(`flat_orientation`) 감점
-- 토크 · 관절 가속도 · 행동 변화가 크면 감점 = 실물 모터를 아끼고 떨림을 줄이는 항목
-- `hip_deviation` = 엉덩이 관절이 서 있는 자세에서 벗어나면 감점 → 다리를 비틀지 않고 발을 떼어 회전
+- base 가 위아래로 튀거나(`lin_vel_z`) · 구르거나(`ang_vel_xy`) · 기울면(`flat_orientation`) penalty
+- 토크 · 관절 가속도 · 행동 변화가 크면 penalty = 실물 모터를 아끼고 떨림을 줄이는 항목
+- `hip_deviation` = 엉덩이 관절이 서 있는 자세에서 벗어나면 penalty → 다리를 비틀지 않고 발을 떼어 회전
 
 ### 종료 (코드) - TerminationsCfg
 
@@ -174,10 +174,10 @@ class TerminationsCfg:
                                     "threshold": 1.0})
 ```
 
-- 몸통이 바닥에 닿으면(접촉력 1 N 초과) 넘어진 것으로 보고 종료
+- base 가 바닥에 닿으면(접촉력 1 N 초과) 넘어진 것으로 보고 종료
 - 그 밖에는 20초를 다 채움
 
 ## 4. 해 볼 것
 
-- `feet_air_time` 의 가중치를 0 으로 바꾸고 ⑩ 페이지처럼 학습 → 걸음새가 어떻게 달라지는지 확인
+- `feet_air_time` 의 가중치를 0 으로 바꾸고 ⑩ 페이지처럼 학습 → gait 가 어떻게 달라지는지 확인
 - 명령 범위 `lin_vel_x` 를 (-2.0, 2.0) 으로 넓히면 Go2 가 뛰기 시작하는지 확인

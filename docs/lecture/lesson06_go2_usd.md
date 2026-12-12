@@ -32,13 +32,13 @@ python scripts/go2_inspect.py --headless
 ```
 
 - `--headless` 를 빼면 창이 열림
-- 오른쪽 위 **Stage** 탭에서 `/World/Go2` 를 펼치면 아래 출력과 같은 나무 구조 확인
+- 오른쪽 위 **Stage** 탭에서 `/World/Go2` 를 펼치면 아래 출력과 같은 tree 구조 확인
 
 ### 실행 결과: 링크와 질량
 
 ![링크 19개, 총 15.0 kg](l06_t_links.png){width=1000}
 
-- 몸통(base) 6.9 kg · 다리 하나 약 2 kg
+- base 6.9 kg · 다리 하나 약 2 kg
 - `foot` = 발끝 공(충돌용) · `Head_upper/lower` = 머리 모양(질량 거의 0)
 
 ### 실행 결과: 관절 한계
@@ -56,7 +56,7 @@ python scripts/go2_inspect.py --headless
 - 정책의 행동 12개 · 관측의 관절 12개는 모두 **Isaac Lab 순서**
 - 학습한 정책을 실물 로봇에 옮길 때 가장 흔한 실수 = 이 순서를 섞는 것
 
-### USD 나무 훑기 (코드) - go2_inspect.py 발췌
+### USD tree 훑기 (코드) - go2_inspect.py 발췌
 
 ```python
 # scripts/go2_inspect.py  (발췌)
@@ -126,9 +126,9 @@ GO2_CFG = ArticulationCfg(
     soft_joint_pos_limit_factor=0.9,
 ```
 
-- `activate_contact_sensors` = 발 접촉 측정 가능 (⑨ 페이지의 발 공중 시간 보상)
+- `activate_contact_sensors` = 발 접촉 측정 가능 (⑨ 페이지의 발 air time 보상)
 - `max_depenetration_velocity` : USD 의 처음 자세는 다리를 편 상태 → 바닥을 뚫고 생성 · 이 값이 없으면 PhysX 가 겹침을 한 번에 밀어내 로봇이 튀어 오름 (실제로 0.8 m)
-- `soft_joint_pos_limit_factor=0.9` = 관절 한계의 90% 를 넘으면 ⑨ 페이지의 감점
+- `soft_joint_pos_limit_factor=0.9` = 관절 한계의 90% 를 넘으면 ⑨ 페이지의 penalty
 
 ## 4. 서 있게 하기
 
@@ -151,13 +151,13 @@ python scripts/go2_stand.py --kp 0
 
 ### 실행 결과: 터미널 (kp 25)
 
-![몸통 높이 · 관절 오차 · 토크](l06_t_stand.png){width=1000}
+![base 높이 · 관절 오차 · 토크](l06_t_stand.png){width=1000}
 
 - kp 25 에서도 관절이 목표보다 약 0.2~0.3 rad 처짐 · PD 제어는 오차가 있어야 토크를 냄 (토크 6 Nm ÷ kp 25 ≈ 0.24 rad)
-- kp 5 = 최대 토크 5 Nm 안팎 → 주저앉음(몸통 높이 0.08 m) · kp 0 = 모터가 없는 것과 같음
+- kp 5 = 최대 토크 5 Nm 안팎 → 주저앉음(base 높이 0.08 m) · kp 0 = 모터가 없는 것과 같음
 - 정책은 이 처짐까지 고려해 **목표 각을 조금씩 더 크게** 내는 법을 배움 · 모터 게인 = 정책이 다룰 "몸"의 일부
 
 ## 5. 해 볼 것
 
 - `go2_stand.py --kp 100` : 더 단단히 서지만, 실물에서 큰 게인은 진동 · 발열의 원인
-- `STAND_POSE` 의 calf 값을 -1.5 에서 -2.0 으로 바꾸면 몸통 높이가 어떻게 달라지는지 확인
+- `STAND_POSE` 의 calf 값을 -1.5 에서 -2.0 으로 바꾸면 base 높이가 어떻게 달라지는지 확인

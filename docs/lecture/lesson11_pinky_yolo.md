@@ -1,11 +1,11 @@
 ## 1. 무엇을 하나
 
-### 과제: 핑크시티의 순환 도로 돌기
+### task: 핑크시티의 순환 도로 돌기
 
 ![핑크시티와 Pinky Pro](l11_task.png){width=1000}
 
 - **핑크시티(City of Pink)** = Pinky Pro 크기에 맞춘 3 × 3 m 의 작은 도시 · 도로 폭 0.4 m (한 차로 0.2 m)
-- 과제: 가장 바깥의 순환 도로를 오른쪽 차로로 계속 돌기 (반시계 방향)
+- task: 가장 바깥의 순환 도로를 오른쪽 차로로 계속 돌기 (반시계 방향)
 - 로봇이 쓸 수 있는 것 = **앞 카메라 영상 하나** · 위치(GPS) · 지도 · 라이다는 쓰지 않음
 
 ### 전체 구조
@@ -36,13 +36,13 @@
 
 ## 3. 학습 데이터 모으기
 
-### 정답을 자동으로 만드는 방법
+### label 을 자동으로 만드는 방법
 
-![거리(depth) → 바닥의 점 → 정답 지도 → 라벨](l11_autolabel.png){width=1000}
+![거리(depth) → 바닥의 점 → label 마스크 → label](l11_autolabel.png){width=1000}
 
-- 세그먼테이션 학습에는 영상마다 "어디가 도로인지" 칠한 정답이 필요
+- segmentation 학습에는 영상마다 "어디가 도로인지" 칠한 label 이 필요
 - 시뮬레이터는 픽셀마다의 거리도 함께 줌 → 그 픽셀이 바닥의 어느 점인지 계산 가능
-- 바닥 그림과 같은 모양의 정답 지도(`floor_labels.png`)에서 그 점의 종류를 읽음
+- 바닥 그림과 같은 모양의 label 마스크(`floor_labels.png`)에서 그 점의 class 를 읽음
 
 ### 터미널: 400장 모으기
 
@@ -65,12 +65,12 @@ python scripts/pinky_dataset.py --headless --enable_cameras
 
 ### 실행 결과: 모은 데이터
 
-![카메라 영상 · 자동 라벨 · 겹친 것](l11_dataset.png){width=1000}
+![카메라 영상 · 자동 label · 겹친 것](l11_dataset.png){width=1000}
 
 - `datasets/pinky_road/preview/` 에서 확인 · 학습용 360장 · 검증용 40장
-- 종류 2개: **도로**(아스팔트 · 중앙선 · 횡단보도) · **보도**(공원 포함)
+- class 2개: **도로**(아스팔트 · 중앙선 · 횡단보도) · **보도**(공원 포함)
 
-### 라벨 파일의 모양
+### label 파일의 모양
 
 ```text
 # datasets/pinky_road/labels/train/00000.txt  (앞부분)
@@ -78,10 +78,10 @@ python scripts/pinky_dataset.py --headless --enable_cameras
 1 0.48281 0.42500 0.99844 0.63333 0.99844 0.51111 0.57969 0.40556 0.57031 0.40556 ...
 ```
 
-- 한 줄 = 영역 하나 · 첫 숫자 = 종류(0 도로 · 1 보도)
-- 그 뒤 = 영역 윤곽선의 꼭짓점 (x, y) · 영상 크기로 나눈 0 ~ 1 값 (YOLO 세그먼테이션 형식)
+- 한 줄 = 영역 하나 · 첫 숫자 = class(0 도로 · 1 보도)
+- 그 뒤 = 영역 윤곽선의 꼭짓점 (x, y) · 영상 크기로 나눈 0 ~ 1 값 (YOLO segmentation 형식)
 
-## 4. YOLO 세그먼테이션 학습
+## 4. YOLO segmentation 학습
 
 ### 터미널: 학습 실행
 
@@ -99,7 +99,7 @@ python scripts/pinky_yolo.py
 
 ![pinky_yolo.py 출력](l11_t_yolo.png){width=1000}
 
-- `mask mAP50` 0.977 = 찾은 영역이 정답과 절반 이상 겹치면 맞은 것으로 볼 때의 정확도
+- `mask mAP50` 0.977 = 찾은 영역이 label 과 절반 이상 겹치면 맞은 것으로 볼 때의 정확도
 - 파라미터 285만 개의 작은 모델 → 로봇 위의 컴퓨터에서도 실행 가능한 크기
 
 ### 학습 곡선
@@ -121,7 +121,7 @@ python scripts/pinky_yolo.py --check
 
 ![pinky_yolo.py --check 출력](l11_t_check.png){width=1000}
 
-- `road IoU` 0.980 = YOLO 가 찾은 도로와 정답 도로가 겹치는 비율 (검증 영상 6장 평균)
+- `road IoU` 0.980 = YOLO 가 찾은 도로와 label 의 도로가 겹치는 비율 (검증 영상 6장 평균)
 
 ### 실행 결과: 저장된 그림
 
@@ -167,7 +167,7 @@ for i, r in enumerate(results):
             out[i] = F.interpolate(road[None].float(), size=out.shape[1:]).amax(dim=1)[0] > 0.5
 ```
 
-- YOLO 는 영역마다 마스크 하나씩을 냄 → 종류가 도로(0)인 것을 모두 합쳐 한 장으로
+- YOLO 는 영역마다 마스크 하나씩을 냄 → class 가 도로(0)인 것을 모두 합쳐 한 장으로
 - 영상 여러 장(로봇 여러 대)을 한 번에 처리
 
 ## 6. 학습을 못 했다면

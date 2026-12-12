@@ -27,7 +27,7 @@ python scripts/train.py --task pendulum --headless
 
 ![rsl_rl 로그 항목의 뜻](l05_log.png){width=1000}
 
-- `Episode_Reward/…` = 보상 항목별 점수(초당 평균) · `alive` 1.0 이 거의 전부 · 감점 항목은 0.001 수준
+- `Episode_Reward/…` = 보상 항목별 점수(초당 평균) · `alive` 1.0 이 거의 전부 · penalty 항목은 0.001 수준
 - → 진자를 세운 채 팔도 거의 움직이지 않음
 - `Episode_Termination/time_out` 1.0 = 끝난 에피소드가 모두 5초를 채움 · 쓰러진 진자(`pole_fell`) · 범위를 벗어난 팔(`arm_out`) 없음
 
@@ -165,13 +165,13 @@ python scripts/play.py --task pendulum --checkpoint models/pendulum.pt
 ![보상 · 행동 · 관측을 바꾼 실험 결과](l05_experiments.png){width=1000}
 
 - 방법: `rl_shortcut/pendulum_env.py` 의 값 하나 수정 → 같은 명령으로 다시 학습 → `play.py` 로 확인 · 비교 뒤 원래 값으로 복구
-- **MAX_TORQUE 1/100** : 0.0014 Nm 으로도 세움 · 거의 서 있는 진자를 유지하는 데는 힘이 거의 들지 않음 (흔들어 올리는 swing-up 과제라면 다름)
+- **MAX_TORQUE 1/100** : 0.0014 Nm 으로도 세움 · 거의 서 있는 진자를 유지하는 데는 힘이 거의 들지 않음 (흔들어 올리는 swing-up task 라면 다름)
 - **joint_vel 관측 빼기** : 각도만으로는 넘어지는 중인지 일어서는 중인지 알 수 없음 → 57 스텝(0.6초) 만에 쓰러짐 · 관측도 환경 설계의 일부
 
 ### 결과 읽기: 보상
 
 - **pole_upright 0** : 그래도 세움 · 46° 넘게 기울면 `alive` 점수를 잃으므로 종료 조건이 대신 가르침 · 다만 학습 끝 길이 333 으로 덜 안정적
-- **alive 0** : 남은 보상이 모두 감점 → 빨리 끝낼수록 감점이 적음 → 3 스텝 만에 진자를 쓰러뜨리는 법을 배움
+- **alive 0** : 남은 보상이 모두 penalty → 빨리 끝낼수록 penalty 가 적음 → 3 스텝 만에 진자를 쓰러뜨리는 법을 배움
 - 정책은 **의도한 것**이 아니라 **보상과 종료 조건으로 적은 것**을 최대로 만듦 = Go2 · G1 의 보상 항목이 많은 이유
 
 ### 결과 읽기: 시작 범위

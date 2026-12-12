@@ -24,7 +24,7 @@ def managers():
     fig, ax = fig_ax(16, 4.4)
     rbox(ax, 0.3, 0.5, 3.2, 3.4, "Scene", ["바닥 · 로봇 · 조명", "num_envs 개 복제"], fc=C["grey"])
     items = [("Actions", "정책 출력 → 로봇 명령", C["purple"]), ("Observations", "정책 입력 (센서 값)", C["blue"]),
-             ("Events", "리셋 · 무작위화", C["teal"]), ("Rewards", "무엇이 좋은가 (점수)", C["red"]),
+             ("Events", "리셋 · Domain Randomization", C["teal"]), ("Rewards", "무엇이 좋은가 (점수)", C["red"]),
              ("Terminations", "언제 에피소드를 끝내나", C["yellow"])]
     for i, (name, what, fc) in enumerate(items):
         y = 3.4 - i * 0.72
@@ -37,8 +37,8 @@ def managers():
 def rewards():
     fig, ax = fig_ax(16, 5.5)
     rows = [("alive", "+1.0", "살아 있는 매 스텝", "오래 버틸수록 점수"),
-            ("terminating", "-2.0", "실패로 끝난 스텝", "진자가 쓰러지면 큰 감점"),
-            ("pole_upright", "-1.0", "(진자 각도 - 목표)²", "기울수록 감점 (직접 쓴 함수)"),
+            ("terminating", "-2.0", "실패로 끝난 스텝", "진자가 쓰러지면 큰 penalty"),
+            ("pole_upright", "-1.0", "(진자 각도 - 목표)²", "기울수록 penalty (직접 쓴 함수)"),
             ("arm_center", "-0.1", "팔 각도²", "팔을 가운데 근처에"),
             ("arm_vel", "-0.01", "|팔 각속도|", "팔을 덜 휘두르게"),
             ("pole_vel", "-0.005", "|진자 각속도|", "진자를 덜 흔들게")]
@@ -131,8 +131,8 @@ def summary():
     fig, ax = fig_ax(16, 4.42)
     rows = [("역진자", "관측 4 · 행동 1", "진자 세우기", "약 20초"),
             ("Pinky Pro", "관측 130 · 행동 2", "도로 시야를 보고 순환 도로 돌기", "2.9분"), ("Go2", "관측 48 · 행동 12", "속도 명령 따라 걷기", "2.7분"),
-            ("G1 걷기", "관측 107 · 행동 23", "레퍼런스(걷기) 따라 하기", "약 30분"),
-            ("G1 쿵푸", "관측 107 · 행동 23", "레퍼런스(쿵푸) 따라 하기", "약 40분")]
+            ("G1 걷기", "관측 107 · 행동 23", "reference(걷기) tracking", "약 30분"),
+            ("G1 쿵푸", "관측 107 · 행동 23", "reference(쿵푸) tracking", "약 40분")]
     x, w = [0.3, 3.4, 7.3, 12.6], [2.9, 3.7, 5.1, 3.1]
     for j, t in enumerate(["로봇", "정책 크기", "보상이 원하는 것", "학습 (RTX 5060 Ti)"]):
         rbox(ax, x[j], 3.62, w[j], 0.55, t, fc=C["grey"], tfs=11, lw=1.0)

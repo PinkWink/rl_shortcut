@@ -45,7 +45,7 @@ def task():
 def pipeline():
     fig, ax = fig_ax(16, 3.4)
     chain(ax, [("카메라 영상", ["640 × 360", "Pinky Pro 앞 카메라"]),
-               ("YOLO 세그먼테이션", ["yolo11n-seg", "도로 · 보도 찾기"]),
+               ("YOLO segmentation", ["yolo11n-seg", "도로 · 보도 찾기"]),
                ("도로 마스크", ["픽셀마다", "도로 = 1 · 아니면 0"]),
                ("도로 시야", ["아래쪽 55 % 를", "8 × 16 칸으로 축소"]),
                ("정책 (MLP)", ["관측 130개", "→ 행동 2개"]),
@@ -70,10 +70,10 @@ def autolabel():
     chain(ax, [("카메라 영상 + 거리", ["Isaac Sim 은 픽셀마다", "거리(depth)도 함께 제공"]),
                ("픽셀이 보는 점", ["거리 + 카메라 위치", "→ 도시 안의 (x, y, z)"]),
                ("바닥인가?", ["z ≈ 0 이면 바닥", "아니면 배경 (벽 · 건물)"]),
-               ("바닥 정답 지도", ["floor_labels.png 에서", "그 (x, y) 의 종류 읽기"]),
-               ("YOLO 라벨", ["도로 · 보도 영역의", "윤곽선(다각형)"])],
+               ("바닥 label 마스크", ["floor_labels.png 에서", "그 (x, y) 의 class 읽기"]),
+               ("YOLO label", ["도로 · 보도 영역의", "윤곽선(다각형)"])],
           0.9, 2.2, colors=[C["grey"], C["blue"], C["blue"], C["yellow"], C["green"]], tfs=11.5, fs=9.6)
-    note(ax, 0.3, 0.4, "사람이 영상에 색칠할 필요 없음 · 시뮬레이터가 정답을 알고 있기 때문", fs=11)
+    note(ax, 0.3, 0.4, "사람이 영상에 색칠할 필요 없음 · 시뮬레이터가 label 을 알고 있기 때문", fs=11)
     save(fig, "l11_autolabel.png")
 
 
@@ -84,7 +84,7 @@ def dataset():
     for k, n in enumerate(names):
         ax = fig.add_subplot(3, 1, k + 1)
         ax.imshow(plt.imread(folder / n)); ax.set_xticks([]); ax.set_yticks([])
-    ax.set_xlabel("왼쪽: 카메라 영상      가운데: 자동 라벨 (회색 = 도로 · 분홍 = 보도 · 검정 = 배경)      오른쪽: 겹친 것",
+    ax.set_xlabel("왼쪽: 카메라 영상      가운데: 자동 label (회색 = 도로 · 분홍 = 보도 · 검정 = 배경)      오른쪽: 겹친 것",
                   fontsize=12, color=INK)
     fig.tight_layout()
     fig.savefig(OUT / "l11_dataset.png", facecolor="white", bbox_inches="tight")
@@ -100,7 +100,7 @@ def yolo_curve():
     fig, axes = plt.subplots(1, 2, figsize=(16, 4.2), dpi=150)
     axes[0].plot(epoch, [r["train/seg_loss"] for r in rows], color=BLUE, lw=1.8, label="학습")
     axes[0].plot(epoch, [r["val/seg_loss"] for r in rows], color=RED, lw=1.8, label="검증")
-    axes[0].set_title("세그먼테이션 손실", fontsize=12, color=INK); axes[0].legend(fontsize=10)
+    axes[0].set_title("segmentation 손실", fontsize=12, color=INK); axes[0].legend(fontsize=10)
     axes[1].plot(epoch, [r["metrics/mAP50(M)"] for r in rows], color=GREEN, lw=1.8, label="mAP50")
     axes[1].plot(epoch, [r["metrics/mAP50-95(M)"] for r in rows], color="#6A1B9A", lw=1.8, label="mAP50-95")
     axes[1].set_title("마스크 정확도 (검증 40장)", fontsize=12, color=INK); axes[1].legend(fontsize=10)
@@ -155,11 +155,11 @@ def view():
 def train_vs_play():
     fig, ax = fig_ax(16, 5.0)
     rbox(ax, 0.3, 3.05, 1.9, 1.5, "학습", ["train.py", "로봇 1024 대"], fc=C["yellow"], tfs=12, fs=9.8)
-    chain(ax, [("로봇의 위치 · 방향", ["시뮬레이터가 아는 값"]), ("바닥 정답 지도", ["칸마다 도로인지 계산"]),
+    chain(ax, [("로봇의 위치 · 방향", ["시뮬레이터가 아는 값"]), ("바닥 label 마스크", ["칸마다 도로인지 계산"]),
                ("도로 시야 8 × 16", ["카메라 · 렌더링 없음"]), ("정책", ["→ 바퀴 속도"])],
           3.05, 1.5, x0=2.6, colors=[C["grey"], C["yellow"], C["green"], C["blue"]], tfs=11.5, fs=9.8)
     rbox(ax, 0.3, 0.95, 1.9, 1.5, "평가", ["play.py", "--perception yolo"], fc=C["purple"], tfs=12, fs=9.8)
-    chain(ax, [("카메라 영상", ["로봇 카메라 렌더링"]), ("YOLO 세그먼테이션", ["⑥ 페이지에서 학습"]),
+    chain(ax, [("카메라 영상", ["로봇 카메라 렌더링"]), ("YOLO segmentation", ["⑥ 페이지에서 학습"]),
                ("도로 시야 8 × 16", ["같은 모양의 관측"]), ("정책", ["학습한 그대로"])],
           0.95, 1.5, x0=2.6, colors=[C["grey"], C["purple"], C["green"], C["blue"]], tfs=11.5, fs=9.8)
     note(ax, 0.3, 0.4, "두 길이 같은 관측(도로 시야)을 만듦 → 지도로 학습한 정책을 카메라 + YOLO 로 그대로 사용", fs=11)
@@ -218,7 +218,7 @@ def rewards():
     rows = [("progress", "+8.0", "도로 방향 속도 [m/s]", "순환 도로를 따라 반시계 방향으로 빨리"),
             ("in_lane", "+1.0", "exp(-(차로 오차 / 5 cm)²)", "오른쪽 차로 가운데면 1 · 멀어지면 0"),
             ("action_rate", "-0.05", "(행동 변화)²", "바퀴 속도를 급하게 바꾸지 않게"),
-            ("terminating", "-5.0", "도로를 벗어난 스텝", "벗어나면 큰 감점")]
+            ("terminating", "-5.0", "도로를 벗어난 스텝", "벗어나면 큰 penalty")]
     x, w = [0.3, 3.5, 5.4, 10.2], [3.0, 1.7, 4.6, 5.5]
     for j, t in enumerate(["항목", "가중치", "값", "뜻"]):
         rbox(ax, x[j], 3.35, w[j], 0.56, t, fc=C["grey"], tfs=11, lw=1.0)

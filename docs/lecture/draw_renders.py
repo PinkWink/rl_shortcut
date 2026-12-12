@@ -87,7 +87,7 @@ def main():
                              ("thigh", "허벅지 앞뒤 (앞 -90°..200°, 뒤 -30°..260°)", legs),
                              ("calf", "무릎 (-156°..-48°, 항상 접힘)", legs),
                              ("관절 이름", "FL_hip_joint, RR_calf_joint, ... 12개", C["blue"]),
-                             ("무게", "약 15 kg (몸통 6.9 kg)", C["blue"])],
+                             ("무게", "약 15 kg (base 6.9 kg)", C["blue"])],
                      "l06_go2.png", "Go2 의 관절 12개 = 다리 4 × 3", crop=(80, 60, 1200, 700))
     image_with_table("g1", [("다리 12", "좌우 각 6: 고관절 3 · 무릎 · 발목 2", legs),
                             ("허리 1", "torso_joint (몸통 회전)", legs),

@@ -17,7 +17,7 @@ python scripts/train.py --task go2 --headless
 ![train.py --task go2 마지막 로그](l08_t_train.png){width=1000}
 
 - `Episode_Reward/track_lin_vel_xy` 1.44 = 최대값(가중치 1.5)의 96% · 실제 속도 오차 평균 0.16 m/s (`Metrics/base_velocity/error_vel_xy`)
-- `Episode_Reward/feet_air_time` -0.03 : 이 보상은 (공중 시간 - 0.5초) → 0.5초보다 짧은 잰걸음이면 음수 · 정책은 작은 감점을 감수하고 짧고 빠른 걸음을 선택
+- `Episode_Reward/feet_air_time` -0.03 : 이 보상은 (air time - 0.5초) → 0.5초보다 짧은 잰걸음이면 음수 · 정책은 작은 penalty 를 감수하고 짧고 빠른 걸음을 선택
 - `Episode_Termination/base_contact` 0.014 = 끝난 에피소드 중 넘어진 것은 1.4%
 
 ### 학습 곡선
@@ -25,8 +25,8 @@ python scripts/train.py --task go2 --headless
 ![보상 항목별 곡선](l08_curve.png){width=1000}
 
 - 에피소드 길이: 40 iteration 쯤 최대(1000 스텝 = 20초) 도달 = 넘어지지 않는 법을 먼저 익힘
-- 속도 따라가기: 100 ~ 200 iteration 사이에 빠르게 상승 · 300 부터는 거의 그대로
-- 회전 따라가기: 400 iteration 까지 천천히 계속 상승
+- 속도 tracking: 100 ~ 200 iteration 사이에 빠르게 상승 · 300 부터는 거의 그대로
+- 회전 tracking: 400 iteration 까지 천천히 계속 상승
 
 ## 2. 평가
 
@@ -147,5 +147,5 @@ python scripts/play.py --task go2 --checkpoint models/go2.pt
 
 ## 6. 해 볼 것
 
-- ⑨ 페이지의 `feet_air_time` 가중치를 0 으로 바꿔 학습 → 걸음새를 이 페이지의 영상과 비교
+- ⑨ 페이지의 `feet_air_time` 가중치를 0 으로 바꿔 학습 → gait 를 이 페이지의 영상과 비교
 - `--max_iterations 100` 으로 짧게 학습하면 어디까지 걷는지 확인 (이 페이지의 iteration 별 그래프와 비교)
