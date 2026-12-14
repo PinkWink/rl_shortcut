@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figstyle import BLUE, GREEN, INK, OUT, RED, C, arrow, chain, fig_ax, note, rbox, save, tiles  # noqa: E402
+from figstyle import (BLUE, GREEN, INK, OUT, RED, C, arrow, chain, fig_ax, note, policy_figure, policy_notes,  # noqa: E402
+                      rbox, save, tiles)
 
 RAW = OUT / "raw"
 ROOT = OUT.parents[1]
@@ -270,7 +271,39 @@ def progress():
     print("saved l12_progress.png")
 
 
+def obs():
+    """ObservationsCfg of pinky_env.py: road view 8 x 16 (128, flattened) + last action (2)."""
+    view = np.load(RAW / "pinky_views.npz")["map_b"]
+    fig, ax = fig_ax(16, 4.6)
+    gx, gy, gw, gh = 0.3, 1.05, 5.6, 2.8
+    ax.imshow(view, cmap="gray", vmin=0, vmax=1, extent=(gx, gx + gw, gy, gy + gh), zorder=1)
+    ax.set_xlim(0, 16); ax.set_ylim(0, 4.6)
+    for c in range(17):
+        ax.plot([gx + c * gw / 16] * 2, [gy, gy + gh], color="#888888", lw=0.6, zorder=2)
+    for r in range(9):
+        ax.plot([gx, gx + gw], [gy + r * gh / 8] * 2, color="#888888", lw=0.6, zorder=2)
+    ax.text(gx + gw / 2, gy - 0.15, "도로 시야: 8줄 × 16칸 (흰색 = 도로)", ha="center", va="top", fontsize=10.5, color=INK)
+    arrow(ax, (gx + gw + 0.2, 2.45), (7.0, 2.45))
+    ax.text(6.55, 2.72, "한 줄로", ha="center", fontsize=9.5, color="#444444")
+    x0, total = 7.0, 8.7
+    w_road = total * 0.84
+    rbox(ax, x0, 1.85, w_road - 0.05, 1.2, "128", fc=C["green"], tfs=12, lw=1.0)
+    rbox(ax, x0 + w_road, 1.85, total - w_road, 1.2, "2", fc=C["purple"], tfs=12, lw=1.0)
+    ax.text(x0 + w_road / 2, 1.65, "도로 시야 · 칸마다 도로의 비율 (0 ~ 1)", ha="center", va="top", fontsize=10.5, color=INK)
+    ax.text(x0 + total, 1.25, "직전 행동 · 왼쪽 · 오른쪽 바퀴 속도", ha="right", va="top", fontsize=10.5, color=INK)
+    ax.plot([x0 + w_road + (total - w_road) / 2] * 2, [1.85, 1.3], color="#777777", lw=1.0)
+    note(ax, 7.0, 3.55, "관측 130 = 도로 시야 128 + 직전 행동 2", bold=True, color=INK, fs=11)
+    note(ax, 0.3, 0.3, "로봇의 위치 · 방향 · 속도는 관측에 없음 · 학습 때는 칸의 3 % 를 무작위 값으로 바꿈 (flip 0.03)", fs=10.5)
+    save(fig, "l12_obs.png")
+
+
+def policy():
+    """pinky_env.py: ObservationsCfg 130, ActionsCfg 2 (1.0 = 0.25 m/s), make_runner_cfg hidden=(128, 64)."""
+    policy_figure("l12_policy.png", 130, ["도로 시야 8 × 16  128", "직전 행동  2"], (128, 64),
+                  2, ["왼쪽 · 오른쪽 바퀴 속도", "1.0 = 0.25 m/s", "같으면 직진 · 다르면 회전"], policy_notes((128, 64)))
+
+
 if __name__ == "__main__":
     for f in (task, pipeline, robot, camera, autolabel, dataset, yolo_curve, check, view,
-              train_vs_play, parts, lane, rewards, train_scene, yolo_drive, progress):
+              train_vs_play, parts, lane, rewards, train_scene, yolo_drive, progress, obs, policy):
         f()

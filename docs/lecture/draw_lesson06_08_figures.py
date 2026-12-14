@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figstyle import BLUE, GREEN, INK, RED, C, arrow, fig_ax, note, rbox, save  # noqa: E402
+from figstyle import BLUE, GREEN, INK, RED, C, arrow, fig_ax, note, policy_figure, policy_notes, rbox, save  # noqa: E402
 
 # play.py --task go2 --cmd ... --seconds 6, 16 envs: (command, measured vx vy wz)
 SWEEP = [((0.5, 0, 0), (0.50, 0.02, -0.00)), ((1.0, 0, 0), (0.97, 0.03, -0.00)),
@@ -155,6 +155,14 @@ def progress():
     save(fig, "l08_progress.png")
 
 
+def policy():
+    """go2_env.py: ObservationsCfg 48, ActionsCfg 12 (scale 0.25, default offset), make_runner_cfg hidden=(128, 128, 128)."""
+    policy_figure("l08_policy.png", 48, ["base 선속도 · 각속도 · 중력  9", "명령 (vx, vy, wz)  3", "관절 각 · 관절 속도  24",
+                                         "직전 행동  12"], (128, 128, 128),
+                  12, ["관절 12개의 목표 각", "= 서 있는 자세 + 0.25 × 행동", "→ PD 모터가 따라감 (⑧)"],
+                  policy_notes((128, 128, 128)))
+
+
 if __name__ == "__main__":
-    for f in (pd, task, vs_pendulum, obs, rewards, exp_shape, sweep, progress):
+    for f in (pd, task, vs_pendulum, obs, rewards, exp_shape, sweep, progress, policy):
         f()

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figstyle import INK, RED, C, arrow, fig_ax, note, rbox, save  # noqa: E402
+from figstyle import INK, RED, C, arrow, fig_ax, note, policy_figure, policy_notes, rbox, save  # noqa: E402
 
 
 def loop():
@@ -163,6 +163,29 @@ def experiments():
     save(fig, "l05_experiments.png")
 
 
+def obs():
+    """ObservationsCfg of pendulum_env.py: joint_pos_rel (2) + joint_vel_rel (2)."""
+    fig, ax = fig_ax(16, 3.5)
+    cells = [("팔 각도 φ", "가운데에서 돈 각 (rad)", C["blue"]), ("진자 각도 θ", "똑바로 선 자세에서 기운 각 (rad)", C["blue"]),
+             ("팔 각속도", "rad/s", C["teal"]), ("진자 각속도", "rad/s", C["teal"])]
+    w = 15.4 / 4
+    for k, (name, what, fc) in enumerate(cells):
+        rbox(ax, 0.3 + k * w, 1.0, w - 0.06, 1.2, name, [what], fc=fc, tfs=12, fs=9.8, lw=1.0)
+    for k, term in enumerate(["joint_pos_rel  (2)", "joint_vel_rel  (2)"]):
+        x0, x1 = 0.3 + 2 * k * w, 0.3 + 2 * (k + 1) * w - 0.06
+        ax.plot([x0, x0, x1, x1], [2.3, 2.42, 2.42, 2.3], color="#777777", lw=1.2)
+        ax.text((x0 + x1) / 2, 2.62, term, ha="center", va="center", fontsize=10.5, color=INK)
+    note(ax, 0.3, 3.15, "관측 4 = 각도 2 + 각속도 2", bold=True, color=INK, fs=11)
+    note(ax, 0.3, 0.5, "실제 키트의 엔코더로 잴 수 있는 값만 · 정책은 이 숫자 4개만 보고 토크를 정함", fs=10.5)
+    save(fig, "l04_obs.png")
+
+
+def policy():
+    """pendulum_env.py: ObservationsCfg 4, ActionsCfg 1 (scale 0.14 Nm), make_runner_cfg hidden=(32, 32)."""
+    policy_figure("l05_policy.png", 4, ["팔 각도 · 진자 각도  2", "팔 각속도 · 진자 각속도  2"], (32, 32),
+                  1, ["팔 모터 토크", "1.0 = 0.14 Nm"], policy_notes((32, 32)))
+
+
 if __name__ == "__main__":
-    for f in (task, loop, managers, rewards, ppo, log, experiments, summary):
+    for f in (task, loop, managers, rewards, ppo, log, experiments, summary, obs, policy):
         f()

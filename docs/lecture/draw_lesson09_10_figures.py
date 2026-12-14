@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figstyle import INK, RED, C, arrow, chain, fig_ax, note, rbox, save  # noqa: E402
+from figstyle import (BLUE, INK, OUT, RED, C, arrow, chain, fig_ax, note, policy_figure, policy_notes,  # noqa: E402
+                      rbox, save)
 
 
 def why_mimic():
@@ -169,6 +170,133 @@ def bruce_progress():
     save(fig, "l10_progress.png")
 
 
+def policy():
+    """g1_env.py: ObservationsCfg 107 (77 + 30), ActionsCfg 23 (scale 0.25), make_runner_cfg hidden=(256, 128, 64), noise 0.5."""
+    policy_figure("l09_policy.png", 107, ["내 몸 상태  77", "(속도 · 중력 · 관절 · 직전 행동)", "reference 가 지금 원하는 것  30"],
+                  (256, 128, 64), 23, ["관절 23개의 목표 각", "= 기본 자세 + 0.25 × 행동"],
+                  policy_notes((256, 128, 64), std="0.5"))
+
+
+def policy10():
+    """Page 12: the same network; only the 30 reference numbers of the input come from another clip."""
+    def obs_box(ax, x0, x1, yc):
+        w = x1 - x0
+        rbox(ax, x0, yc + 0.55, w, 0.9, "내 몸 상태 77", fc=C["blue"], tfs=11)
+        rbox(ax, x0, yc - 1.45, w, 1.8, "reference 30", [""], fc="white", tfs=11)
+        rbox(ax, x0 + 0.15, yc - 1.3, 1.5, 0.95, "걷기", ["walk.npz"], fc=C["grey"], ec="#9E9E9E", tfs=10, fs=8.8, lw=1.0)
+        rbox(ax, x0 + w - 1.65, yc - 1.3, 1.5, 0.95, "쿵푸", ["bruce_lee.npz"], fc=C["red"], ec=RED, tfs=10, fs=8.8, lw=1.6)
+        arrow(ax, (x0 + 1.65, yc - 0.82), (x0 + w - 1.65, yc - 0.82), color=RED, lw=1.4)
+
+    policy_figure("l10_policy.png", 107, (), (256, 128, 64), 23, ["관절 23개의 목표 각", "= 기본 자세 + 0.25 × 행동"],
+                  ["신경망의 모양은 걷기 때와 같음 · --motion bruce_lee 가 바꾸는 것은 입력의 reference 30개뿐",
+                   "걷기 정책(g1_walk)은 걷기 reference 만 받아 봄 → 쿵푸 reference 는 처음 보는 입력"], obs_box=obs_box)
+
+
+def refs():
+    """motions/walk.npz vs motions/bruce_lee.npz: pelvis height, path seen from above, joint range."""
+    import numpy as np
+    clips = {n: np.load(OUT.parents[1] / "motions" / f"{n}.npz") for n in ("walk", "bruce_lee")}
+    color, name = {"walk": BLUE, "bruce_lee": RED}, {"walk": "walk (걷기)", "bruce_lee": "bruce_lee (쿵푸)"}
+    fig, ax = fig_ax(16, 4.6)
+    a1 = fig.add_axes([0.05, 0.17, 0.43, 0.68])
+    a2 = fig.add_axes([0.55, 0.17, 0.24, 0.68])
+    a3 = fig.add_axes([0.85, 0.17, 0.13, 0.68])
+    end = clips["bruce_lee"]["dof"].shape[0] / float(clips["bruce_lee"]["fps"])
+    for n, d in clips.items():
+        z, fps = d["root_pos"][:, 2], float(d["fps"])
+        t = np.arange(len(z)) / fps
+        a1.plot(t, z, color=color[n], lw=2.2)
+        if n == "walk":                                   # the walk loops: show the repeats faintly
+            k = 1
+            while k * len(z) / fps < end:
+                tt = t + k * len(z) / fps
+                a1.plot(tt[tt <= end], z[tt <= end], color=color[n], lw=1.2, alpha=0.35)
+                k += 1
+            a1.text(0.1, z.max() + 0.07, f"{name[n]} {len(z) / fps:.2f}초 · 반복  {z.min():.2f} ~ {z.max():.2f} m",
+                    color=color[n], fontsize=10, va="bottom")
+        else:
+            a1.annotate(f"{name[n]} {len(z) / fps:.0f}초 · 가장 낮을 때 {z.min():.2f} m", (t[z.argmin()], z.min()),
+                        xytext=(5.6, 0.28), color=color[n], fontsize=10, va="center",
+                        arrowprops=dict(arrowstyle="-", color=color[n], lw=1.0))
+        xy = d["root_pos"][:, :2] - d["root_pos"][0, :2]
+        a2.plot(xy[:, 0], xy[:, 1], color=color[n], lw=2.2)
+        a2.plot(xy[0, 0], xy[0, 1], "o", color=color[n], ms=5)
+    a1.set_xlim(0, end); a1.set_ylim(0.2, 1.02)
+    a1.set_xlabel("시간 (초)"); a1.set_title("pelvis 높이 (m)", fontsize=11, color=INK)
+    walk_xy = clips["walk"]["root_pos"][:, :2] - clips["walk"]["root_pos"][0, :2]
+    far = np.linalg.norm(walk_xy[-1])
+    a2.set_xlim(-3.9, 1.25); a2.set_ylim(-3.0, 1.2); a2.set_aspect("equal")
+    a2.set_xlabel("x (m)"); a2.set_ylabel("y (m)")
+    a2.set_title("위에서 본 pelvis 의 길 (● = 처음)", fontsize=11, color=INK)
+    a2.text(-3.75, -0.6, f"걷기: 처음 → 끝 {far:.2f} m", color=BLUE, fontsize=10)
+    bruce = clips["bruce_lee"]["root_pos"]
+    a2.text(-1.45, -2.4, f"쿵푸: 처음 → 끝 {np.linalg.norm(bruce[-1, :2] - bruce[0, :2]):.2f} m", color=RED, fontsize=10)
+    width = [float((d["dof"].max(0) - d["dof"].min(0)).mean()) for d in clips.values()]
+    bars = a3.bar(["걷기", "쿵푸"], width, color=[BLUE, RED], width=0.6)
+    for b, v in zip(bars, width):
+        a3.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=10)
+    a3.set_ylim(0, max(width) * 1.18); a3.set_title("관절이 움직인 폭\n(23개 평균, rad)", fontsize=11, color=INK)
+    for a in (a1, a2, a3):
+        a.grid(alpha=0.3); a.spines[["top", "right"]].set_visible(False)
+    save(fig, "l10_refs.png")
+
+
+def track():
+    """RewardsCfg of g1_env.py: five terms compare the robot now with the clip's current frame; alive does not."""
+    fig, ax = fig_ax(16, 6.0)
+    rbox(ax, 0.3, 1.55, 3.6, 3.75, "reference 의 지금 프레임", ["", "", "", "bruce_lee.npz · 30 fps", "시간이 가면 f 도 앞으로",
+                                                              "끝에 닿으면 처음으로"], fc=C["yellow"], fs=9.6, dy=0.42)
+    ax.plot([0.7, 3.5], [4.15, 4.15], color=INK, lw=1.6, zorder=3)
+    for k in range(8):
+        ax.plot([0.7 + k * 0.4] * 2, [4.07, 4.23], color=INK, lw=1.0, zorder=3)
+    ax.plot([2.5], [4.15], "o", color=RED, ms=9, zorder=4)
+    ax.text(2.5, 3.78, "프레임 f", ha="center", va="center", fontsize=9.6, color=RED, zorder=4)
+    rbox(ax, 12.1, 1.55, 3.6, 3.75, "로봇의 지금", ["", "시뮬레이션 속 G1", "매 step 잰 값"], fc=C["blue"], fs=9.6, dy=0.42)
+    rows = [("joints", "× 5", "관절 23개의 각도"), ("arms", "× 2", "팔 관절 10개만 한 번 더 (3배 엄격)"),
+            ("velocity", "× 2", "pelvis 의 수평 속도"), ("yaw", "× 2", "몸이 향한 방향"), ("height", "× 2", "pelvis 의 높이")]
+    for i, (k, wgt, what) in enumerate(rows):
+        y = 4.74 - i * 0.76
+        rbox(ax, 4.5, y, 1.7, 0.56, k, fc="white", tfs=10.5, lw=1.0)
+        rbox(ax, 6.3, y, 0.9, 0.56, wgt, fc=C["green"], tfs=10.5, lw=1.0)
+        rbox(ax, 7.3, y, 4.2, 0.56, what, fc="white", tfs=10.5, lw=1.0)
+        arrow(ax, (3.9, y + 0.28), (4.5, y + 0.28), lw=1.2)
+        arrow(ax, (12.1, y + 0.28), (11.5, y + 0.28), lw=1.2)
+    note(ax, 8.0, 5.65, "두 값을 견줌: 같으면 1 · 벗어날수록 0  →  가중치를 곱해 더함", ha="center", bold=True, color=INK, fs=11)
+    rbox(ax, 4.5, 0.82, 1.7, 0.56, "alive", fc="white", tfs=10.5, lw=1.0)
+    rbox(ax, 6.3, 0.82, 0.9, 0.56, "× 1", fc=C["green"], tfs=10.5, lw=1.0)
+    rbox(ax, 7.3, 0.82, 4.2, 0.56, "넘어지지 않은 매 step (견주지 않음)", fc=C["grey"], tfs=10.5, lw=1.0)
+    note(ax, 0.3, 0.3, "한 step 의 만점 = 5 + 2 + 2 + 2 + 2 + 1 = 14 · 식에 \"쿵푸\"는 없음 → reference 파일을 바꾸면 그 동작의 보상", fs=10.5)
+    save(fig, "l10_track.png")
+
+
+# last log of train.py (render_terminals.py: l09_t_train, l10_t_train): Episode_Reward/<term>, and the term's weight
+TERM_MAX = {"joints": 5, "arms": 2, "velocity": 2, "yaw": 2, "height": 2}
+WALK_LOG = {"joints": 4.3967, "arms": 1.9727, "velocity": 1.9203, "yaw": 1.9827, "height": 1.3371}      # iteration 1999
+BRUCE_LOG = {"joints": 3.1277, "arms": 1.0370, "velocity": 1.8272, "yaw": 1.9582, "height": 1.2019}     # iteration 2999
+
+
+def scores():
+    import numpy as np
+    fig, ax = fig_ax(16, 4.8)
+    ax2 = fig.add_axes([0.11, 0.15, 0.5, 0.74])
+    terms = list(TERM_MAX)
+    y = np.arange(len(terms))[::-1]
+    for log, off, color, who in ((WALK_LOG, 0.2, BLUE, "걷기 2000 it"), (BRUCE_LOG, -0.2, RED, "쿵푸 3000 it")):
+        share = [100 * log[t] / TERM_MAX[t] for t in terms]
+        ax2.barh(y + off, [100] * len(terms), height=0.34, color="#F1F2F4")
+        ax2.barh(y + off, share, height=0.34, color=color, label=who)
+        for yy, t, s in zip(y + off, terms, share):
+            ax2.text(102, yy, f"{log[t]:.2f} / {TERM_MAX[t]}  ({s:.0f} %)", va="center", fontsize=9.5, color=color)
+    ax2.set_yticks(y); ax2.set_yticklabels([f"{t}  (만점 {TERM_MAX[t]})" for t in terms], fontsize=10.5)
+    ax2.set_xlim(0, 100); ax2.set_xticks([0, 25, 50, 75, 100]); ax2.set_xlabel("만점(가중치)에 대한 비율 (%)")
+    ax2.spines[["top", "right"]].set_visible(False); ax2.grid(axis="x", alpha=0.3)
+    ax2.legend(fontsize=10, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, frameon=False)
+    rbox(ax, 11.9, 1.1, 3.8, 2.6, "읽는 법", ["막대 = 로그 값 ÷ 가중치", "쿵푸: joints 63 % · arms 52 %",
+                                             "velocity · yaw: 둘 다 90 % 넘음"], fc=C["yellow"], align="left", dy=0.5)
+    save(fig, "l10_scores.png")
+
+
 if __name__ == "__main__":
-    for f in (why_mimic, mimic, motions, obs, rewards, rsi, flow10, walk_progress, compare, bruce_progress):
+    for f in (why_mimic, mimic, motions, obs, rewards, rsi, flow10, walk_progress, compare, bruce_progress,
+              policy, policy10, refs, track, scores):
         f()

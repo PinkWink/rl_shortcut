@@ -25,6 +25,14 @@ python scripts/g1_motion.py --motion bruce_lee
 
 ## 2. 걷기 정책에게 쿵푸를 시키면
 
+### 같은 신경망 · reference 30개만 쿵푸로
+
+![입력의 reference 30개만 walk → bruce_lee](l10_policy.png){width=1000}
+
+- 걷기 정책의 신경망(107 → 256 → 128 → 64 → 23)은 그대로 · 입력 107개 가운데 reference 30개만 `bruce_lee.npz` 의 값으로 바뀜
+- 내 몸 상태 77개와 행동 23개의 뜻은 같음 → 코드를 고치지 않고 바로 실행 가능
+- 질문: 걷기 reference 만 받아 본 신경망이 쿵푸 reference 를 받으면?
+
 ### 터미널: 걷기 정책 + 쿵푸 reference
 
 ```bash
@@ -55,32 +63,18 @@ python scripts/play.py --task g1 --motion bruce_lee --checkpoint g1_walk
 
 ### reference 두 개를 견줌
 
-```text
-                      walk (걷기)          bruce_lee (쿵푸)
-길이                  3.77초 · 113 프레임    11.0초 · 330 프레임
-pelvis 높이           0.75 ~ 0.84 m        0.31 ~ 0.93 m
-처음에서 끝까지 이동   3.98 m               0.13 m
-수평 속도 (평균)       1.07 m/s             0.33 m/s
-관절이 움직인 폭 (평균) 0.32 rad             1.12 rad
-```
+![pelvis 높이 · 위에서 본 길 · 관절이 움직인 폭](l10_refs.png){width=1000}
 
-- 쿵푸 = 거의 제자리 · 높이가 0.6 m 나 오르내림 · 관절이 걷기의 3.5배 넓게 움직임
+- 쿵푸 = 거의 제자리 · 높이가 0.6 m 나 오르내림(0.31 ~ 0.93 m) · 관절이 걷기의 3.5배 넓게 움직임
+- walk = 3.77초(113 프레임) · 평균 1.07 m/s 로 3.98 m 전진 ↔ bruce_lee = 11.0초(330 프레임) · 평균 0.33 m/s · 처음에서 끝까지 0.13 m
 - 두 파일 모두 30 fps · 프레임마다 관절 23개의 각도와 pelvis 의 위치 · 방향이 들어 있음
 
 ### 보상은 "지금 프레임과 얼마나 같은가"
 
-```text
-항        가중치   reference 의 지금 프레임과 견주는 것     쿵푸에서 하는 일
-alive       1     (넘어지지 않고 버틴 시간)
-joints      5     관절 23개의 각도                        낮게 앉기 · 발차기 자세
-arms        2     팔 관절만 한 번 더 · 3배 엄격하게        지르기 · 막기
-velocity    2     pelvis 의 수평 속도                     제자리에 머물기
-yaw         2     몸이 향한 방향                          몸을 돌리는 동작
-height      2     pelvis 의 높이                          0.31 m 까지 내려앉기
-```
+![reference 의 지금 프레임 ↔ 로봇의 지금: 항 다섯 개가 견줌](l10_track.png){width=1000}
 
-- 보상 식 어디에도 "쿵푸"는 없음 · 매 step "reference 의 지금 프레임과 얼마나 같은가"만 봄
-- `--motion bruce_lee` 가 바꾸는 것은 reference 파일 하나 → 같은 식이 쿵푸를 따라 하라는 보상이 됨
+- 보상 식 어디에도 "쿵푸"는 없음 · 매 step "reference 의 지금 프레임과 얼마나 같은가"만 봄 → `--motion bruce_lee` 로 reference 파일만 바꾸면 같은 식이 쿵푸를 따라 하라는 보상이 됨
+- 쿵푸에서 하는 일: `joints` 낮게 앉기 · 발차기 자세 · `arms` 지르기 · 막기 · `velocity` 제자리에 머물기 · `yaw` 몸을 돌리는 동작 · `height` 0.31 m 까지 내려앉기
 - 항마다 같으면 1 · 벗어날수록 0 → 가중치를 곱해 더함 · 한 step 의 만점은 14
 
 ### 항마다 얼마나 엄격한가 - g1_env.py 발췌
@@ -116,14 +110,7 @@ height_off = DoneTerm(func=height_off, params={"limit": 0.3})
 
 ### 보상 로그 읽는 법
 
-```text
-항 (만점)          걷기 2000 iteration    쿵푸 3000 iteration
-joints   (5)       4.40                   3.13
-arms     (2)       1.97                   1.04
-velocity (2)       1.92                   1.83
-yaw      (2)       1.98                   1.96
-height   (2)       1.34                   1.20
-```
+![항별 점수를 만점(가중치)에 견줌: 걷기 · 쿵푸](l10_scores.png){width=1000}
 
 - 학습 로그의 `Episode_Reward/joints` 등 = 항별 점수 × 가중치의 평균 → 가중치가 만점
 - 쿵푸에서 많이 깎인 것 = `joints`(5 중 3.13) · `arms`(2 중 1.04): 자세를 끝까지 따라 하지는 못함

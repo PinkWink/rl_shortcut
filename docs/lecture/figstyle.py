@@ -105,6 +105,47 @@ def tiles(ax, items, cols, x0=0.3, y_top=None, gap=0.3, h=1.9, tfs=11.5, fs=9):
              align="left")
 
 
+def net(ax, x0, x1, yc, sizes, title="신경망 (actor)"):
+    """An MLP as a row of bars: sizes = [inputs, hidden..., outputs]; the hidden layers are purple and use ELU."""
+    import math
+    rbox(ax, x0, yc - 1.4, x1 - x0, 3.0, "", fc="white")
+    ax.text((x0 + x1) / 2, yc + 1.38, title, ha="center", va="top", fontsize=11.5, fontweight="bold", color=INK, zorder=3)
+    bw, n = 0.72, len(sizes)
+    xs = [x0 + 0.62 + k * (x1 - x0 - 1.24) / (n - 1) for k in range(n)]
+    for k, (x, size) in enumerate(zip(xs, sizes)):
+        hidden = 0 < k < n - 1
+        h = min(1.8, max(0.6, 0.9 + 0.3 * math.log2(size / 32)))
+        rbox(ax, x - bw / 2, yc - h / 2, bw, h, str(size), fc=C["purple"] if hidden else C["grey"], tfs=10.5, lw=1.0)
+        ax.text(x, yc - 1.1, "ELU" if hidden else ("입력" if k == 0 else "출력"), ha="center", va="center",
+                fontsize=9, color="#555555", zorder=3)
+        if k < n - 1:
+            arrow(ax, (x + bw / 2, yc), (xs[k + 1] - bw / 2, yc), lw=1.2)
+
+
+def policy_figure(name, n_obs, obs_lines, hidden, n_act, act_lines, notes, obs_box=None):
+    """One page per task, same frame: observations -> normalisation -> actor MLP -> actions, notes below.
+    obs_box(ax, x0, x1, yc) draws the left part itself (page 10: the reference slot)."""
+    fig, ax = fig_ax(16, 4.9)
+    yc = 2.85
+    if obs_box:
+        obs_box(ax, 0.3, 3.9, yc)
+    else:
+        rbox(ax, 0.3, yc - 1.25, 3.6, 2.5, f"관측 {n_obs}개", obs_lines, fc=C["blue"], align="left", fs=9.6, dy=0.45)
+    rbox(ax, 4.3, yc - 0.75, 1.5, 1.5, "정규화", ["값의 크기를", "고르게 맞춤"], fc=C["grey"], tfs=11, fs=9)
+    net(ax, 6.2, 11.7, yc, [n_obs, *hidden, n_act])
+    rbox(ax, 12.1, yc - 1.25, 3.6, 2.5, f"행동 {n_act}개", act_lines, fc=C["teal"], align="left", fs=9.6, dy=0.45)
+    for a, b in ((3.9, 4.3), (5.8, 6.2), (11.7, 12.1)):
+        arrow(ax, (a, yc), (b, yc))
+    for k, t in enumerate(notes):
+        note(ax, 0.3, 0.85 - 0.45 * k, t, fs=10.5)
+    save(fig, name)
+
+
+def policy_notes(hidden, std="1.0"):
+    return [f"actor 의 출력 = 행동의 평균 · 학습 중에는 여기에 탐색 잡음을 더함 (std {std} 에서 시작)",
+            f"critic = 같은 관측을 받는 같은 크기({' · '.join(map(str, hidden))})의 신경망 하나 더 → 점수(가치) 1개 · 학습에만 쓰임"]
+
+
 def image(ax, path, x0, y0, w, h=None):
     """Place a PNG at (x0, y0) with width w (height from the aspect ratio unless given). Returns the height."""
     img = plt.imread(path)
