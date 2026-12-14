@@ -51,7 +51,85 @@ python scripts/play.py --task g1 --motion bruce_lee --checkpoint g1_walk
 - 관측에는 쿵푸 자세가 들어가지만 정책은 그런 목표를 받아 본 적이 없음
 - 걷기 정책이 아는 것 = **걷기 reference 를 받았을 때 넘어지지 않고 따라가는 법**뿐
 
-## 3. 쿵푸 학습
+## 3. 쿵푸를 따라 하게 하는 보상
+
+### reference 두 개를 견줌
+
+```text
+                      walk (걷기)          bruce_lee (쿵푸)
+길이                  3.77초 · 113 프레임    11.0초 · 330 프레임
+pelvis 높이           0.75 ~ 0.84 m        0.31 ~ 0.93 m
+처음에서 끝까지 이동   3.98 m               0.13 m
+수평 속도 (평균)       1.07 m/s             0.33 m/s
+관절이 움직인 폭 (평균) 0.32 rad             1.12 rad
+```
+
+- 쿵푸 = 거의 제자리 · 높이가 0.6 m 나 오르내림 · 관절이 걷기의 3.5배 넓게 움직임
+- 두 파일 모두 30 fps · 프레임마다 관절 23개의 각도와 pelvis 의 위치 · 방향이 들어 있음
+
+### 보상은 "지금 프레임과 얼마나 같은가"
+
+```text
+항        가중치   reference 의 지금 프레임과 견주는 것     쿵푸에서 하는 일
+alive       1     (넘어지지 않고 버틴 시간)
+joints      5     관절 23개의 각도                        낮게 앉기 · 발차기 자세
+arms        2     팔 관절만 한 번 더 · 3배 엄격하게        지르기 · 막기
+velocity    2     pelvis 의 수평 속도                     제자리에 머물기
+yaw         2     몸이 향한 방향                          몸을 돌리는 동작
+height      2     pelvis 의 높이                          0.31 m 까지 내려앉기
+```
+
+- 보상 식 어디에도 "쿵푸"는 없음 · 매 step "reference 의 지금 프레임과 얼마나 같은가"만 봄
+- `--motion bruce_lee` 가 바꾸는 것은 reference 파일 하나 → 같은 식이 쿵푸를 따라 하라는 보상이 됨
+- 항마다 같으면 1 · 벗어날수록 0 → 가중치를 곱해 더함 · 한 step 의 만점은 14
+
+### 항마다 얼마나 엄격한가 - g1_env.py 발췌
+
+```python
+# rl_shortcut/g1_env.py  (발췌 · 가운데 줄임)
+def track_joints(env, scale=1.0, arms_only=False):
+    return torch.exp(-scale * torch.sum(torch.square(q - target), dim=1))
+
+def track_velocity(env):
+    return torch.exp(-4.0 * torch.sum(torch.square(v - r.motion.root_vel[r.frame(env), :2]), dim=1))
+
+def track_height(env):
+    return torch.exp(-torch.square(z - r.motion.root_pos[r.frame(env), 2]) / 0.01)
+```
+
+- `joints`: 관절 23개가 저마다 0.21 rad(12°)씩 어긋나면 0.37 · `arms` 는 `scale=3.0` 이라 더 빨리 0 에 가까워짐
+- `velocity`: 0.5 m/s 어긋나면 0.37 · `yaw` 도 같은 꼴(0.5 rad 에 0.37)
+- `height`: 10 cm 어긋나면 0.37 · 20 cm 면 0.02 → 낮게 앉는 장면에서 서 있으면 거의 0 점
+
+### 넘어짐의 기준도 reference 를 따라감 - TerminationsCfg 발췌
+
+```python
+# rl_shortcut/g1_env.py  (발췌)
+time_out = DoneTerm(func=mdp.time_out, time_out=True)
+tilted = DoneTerm(func=mdp.bad_orientation, params={"limit_angle": 0.8})
+height_off = DoneTerm(func=height_off, params={"limit": 0.3})
+```
+
+- `height_off` = pelvis 가 **reference 보다** 0.3 m 넘게 높거나 낮으면 종료 · 높이를 고정해 두지 않음
+- 그래서 0.31 m 까지 내려앉는 프레임에서는 낮은 것이 정상 · 그때 서 있으면 오히려 종료됨
+- `tilted` = 몸이 0.8 rad(46°) 넘게 기울면 종료 · 시작은 RSI(클립의 아무 프레임 자세)라 앉은 자세도 처음부터 연습
+
+### 보상 로그 읽는 법
+
+```text
+항 (만점)          걷기 2000 iteration    쿵푸 3000 iteration
+joints   (5)       4.40                   3.13
+arms     (2)       1.97                   1.04
+velocity (2)       1.92                   1.83
+yaw      (2)       1.98                   1.96
+height   (2)       1.34                   1.20
+```
+
+- 학습 로그의 `Episode_Reward/joints` 등 = 항별 점수 × 가중치의 평균 → 가중치가 만점
+- 쿵푸에서 많이 깎인 것 = `joints`(5 중 3.13) · `arms`(2 중 1.04): 자세를 끝까지 따라 하지는 못함
+- `velocity` · `yaw` 는 거의 만점: 제자리에서 방향을 지키는 것은 쉬움 → 다음 절의 "3.13 / 5" 가 이 `joints` 값
+
+## 4. 쿵푸 학습
 
 ### 터미널: 학습 실행
 
@@ -61,9 +139,9 @@ source scripts/env.sh
 python scripts/train.py --task g1 --motion bruce_lee --headless
 ```
 
-- 코드는 한 줄도 바꾸지 않음 · 같은 보상 · 같은 관측 · 같은 PPO 설정에 reference 만 쿵푸
+- 코드는 한 줄도 바꾸지 않음 · 3절의 보상 · 같은 관측 · 같은 PPO 설정에 reference 만 쿵푸
 - 3000 iteration · 이 PC 에서 **43.6분** · 걷기(2000 it)보다 동작이 길고 다양해 더 오래 학습
-- 수업에서는 학습을 시작해 두고 처음 몇 분의 로그 변화를 본 뒤 중단 → 다음 절은 받은 모델로 진행 (5절: `--checkpoint models/g1_bruce_lee.pt`)
+- 수업에서는 학습을 시작해 두고 처음 몇 분의 로그 변화를 본 뒤 중단 → 다음 절은 받은 모델로 진행 (6절: `--checkpoint models/g1_bruce_lee.pt`)
 
 ### 실행 결과: 마지막 iteration
 
@@ -87,7 +165,7 @@ python scripts/train.py --task g1 --motion bruce_lee --headless
 - 500 iteration(약 7분)부터 거의 넘어지지 않음 · 자세 오차는 0.39 rad(23°)로 아직 큼
 - 오차: 1000 it 0.31 → 2000 it 0.25 → 3000 it 0.20 rad 로 계속 감소
 
-## 4. 쿵푸 정책으로 추론
+## 5. 쿵푸 정책으로 추론
 
 ### 터미널: 쿵푸 정책 + 쿵푸 reference
 
@@ -121,7 +199,7 @@ python scripts/play.py --task g1 --motion bruce_lee
 - 쿵푸 정책의 오차(0.198 rad) > 걷기 정책(0.074 rad)
 - 더 어려운 동작은 더 오래 학습해도 완벽히 따라 하지는 못함
 
-## 5. 학습을 못 했다면
+## 6. 학습을 못 했다면
 
 ### 강사가 배포한 모델 받기
 
@@ -141,14 +219,14 @@ python scripts/play.py --task g1 --motion bruce_lee --checkpoint models/g1_bruce
 ```
 
 - `get_model.sh` = 다운로드 폴더의 파일을 작업 폴더의 `models/` 로 복사 (`~/rl_shortcut/models/g1_walk.pt`)
-- 첫 명령 = 걷기 정책 + 쿵푸 reference (2절) · 둘째 명령 = 쿵푸 정책 + 쿵푸 reference (4절)
+- 첫 명령 = 걷기 정책 + 쿵푸 reference (2절) · 둘째 명령 = 쿵푸 정책 + 쿵푸 reference (5절)
 - 출력의 `[play] models/...` 로 어느 모델인지 확인
 
 ### 실행 결과: 받은 모델
 
 ![get_model.sh 와 받은 모델로 실행](l10_t_model.png){width=1000}
 
-## 6. 정리
+## 7. 정리
 
 ### 이 과정에서 한 것
 
