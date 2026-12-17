@@ -1,4 +1,20 @@
-## 1. Sim-to-Real
+## 1. 시작 전에
+
+### 터미널: 저장소 갱신
+
+```bash
+cd ~/rl_shortcut
+source scripts/env.sh
+git pull
+pip install onnxruntime==1.32.0 flatbuffers==26.12.11
+python scripts/check_install.py
+```
+
+- ⑬ ~ ⑯ 페이지의 코드 · 진자 모델 · 학습된 정책은 2026-12-17 에 저장소에 추가됨 → 그 전에 clone 한 PC 는 `git pull` 로 받음
+- `pip install` 줄 = ⑯ 페이지의 ONNX 실행에 쓰는 패키지 · 새로 설치(`install.sh`)한 PC 는 이미 들어 있음
+- `check_install.py` 가 오류 없이 끝나면 준비 완료
+
+## 2. Sim-to-Real
 
 ### 시뮬레이션에서 배운 정책을 실물로
 
@@ -40,7 +56,7 @@
 - 순서 = 관찰 → 측정 → 근거가 생긴 뒤 범위를 더함 · ② 를 먼저 하고 ① 을 더함
 - 이 페이지(⑬): swing-up 정책을 학습해 실물에 올림 → 실패부터 확인
 
-## 2. 이 과정의 "실물"
+## 3. 이 과정의 "실물"
 
 ### 열어 볼 수 없는 두 번째 키트
 
@@ -58,7 +74,7 @@
 - **실물** `real_pendulum`: 정책을 올려 보는 곳 · 값을 바꿀 수 없음
 - 목표 = 내 시뮬레이션을 고쳐 가며 학습한 정책이 실물에서 진자를 세우는 것
 
-## 3. swing-up 환경
+## 4. swing-up 환경
 
 ### task: 매달린 진자를 흔들어 올려 세움
 
@@ -139,7 +155,7 @@
 - 종료 조건은 시간(8초)뿐 · 팔 한계는 브레이크가 막음
 - 시작 자세: 학습 때는 진자를 한 바퀴 어디서든 · 평가 때는 늘 매달린 채
 
-## 4. 학습
+## 5. 학습
 
 ### 터미널: 학습 실행
 
@@ -192,7 +208,7 @@ python scripts/swingup_play.py --headless --num_envs 256 --seconds 8
 - `stood: 256 of 256` · 서는 데 평균 1.39초
 - `[play] on: my simulation (...)` = 어느 세계에서 돌렸는지 · 괄호 안은 그 세계의 가정
 
-## 5. 실물에 올리기
+## 6. 실물에 올리기
 
 ### 터미널: 실물에서 실행
 
@@ -225,7 +241,7 @@ python scripts/swingup_play.py --real --headless --num_envs 20 --seconds 8
 - 실물의 값을 열어 볼 수 없음 → 무엇이 다른지 **기록**으로 찾아야 함
 - 다음 ⑭ 페이지: 두 세계의 기록을 겹쳐 봄
 
-## 6. 학습을 못 했다면
+## 7. 학습을 못 했다면
 
 ### 터미널: 저장소의 정책으로 실행
 
