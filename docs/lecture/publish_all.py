@@ -27,6 +27,10 @@ PAGES = [
     ("lesson08_go2_train.md", "Unitree Go2 (3): 학습과 평가"),
     ("lesson09_g1_walk.md", "Unitree G1 (1): 모션 모방으로 앞으로 걷기"),
     ("lesson10_g1_kungfu.md", "Unitree G1 (2): 걷기 모델에게 쿵푸를? 이소룡 쿵푸 학습과 추론"),
+    ("lesson13_sim2real_gap.md", "Sim-to-Real (1): Reality Gap 과 swing-up 정책"),
+    ("lesson14_sim2real_delay.md", "Sim-to-Real (2): 기록 겹쳐 보기와 지연"),
+    ("lesson15_sim2real_measure.md", "Sim-to-Real (3): 측정으로 시뮬레이션 맞추기"),
+    ("lesson16_sim2real_randomize.md", "Sim-to-Real (4): 센서 · Domain Randomization · ONNX"),
 ]
 
 

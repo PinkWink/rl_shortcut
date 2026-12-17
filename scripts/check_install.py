@@ -26,6 +26,8 @@ print(f"{'GPU':12s} {torch.cuda.get_device_name(0)}, cuda {torch.cuda.is_availab
 for task in ("pendulum", "pinky", "go2", "g1"):      # the course code and everything it imports
     importlib.import_module(f"rl_shortcut.{task}_env")
 importlib.import_module("rl_shortcut.road_seg")
+for name in ("rl_shortcut.swingup_env", "rl_shortcut.real_pendulum", "onnxruntime"):      # sim-to-real pages
+    importlib.import_module(name)
 print(f"{'course code':12s} pendulum, pinky, go2, g1: import OK")
 
 sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=0.01))

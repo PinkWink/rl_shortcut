@@ -5,6 +5,8 @@
   python scripts/train.py --task go2 --headless
   python scripts/train.py --task g1 --motion walk --headless
   python scripts/train.py --task g1 --motion bruce_lee --headless --max_iterations 1000
+  python scripts/train.py --task swingup --headless                                    # sim-to-real pages
+  python scripts/train.py --task swingup --headless --name delay --delay_ms 40 --max_iterations 1000
 
 Checkpoints: logs/<experiment>/<date_time>/model_<iteration>.pt (experiment = pendulum, go2, g1_walk, ...)
 """
@@ -12,13 +14,16 @@ import argparse
 
 from isaaclab.app import AppLauncher
 
+from rl_shortcut.gap_args import add_gap_args
+
 p = argparse.ArgumentParser()
-p.add_argument("--task", required=True, choices=["pendulum", "pinky", "go2", "g1"])
+p.add_argument("--task", required=True, choices=["pendulum", "pinky", "go2", "g1", "swingup"])
 p.add_argument("--motion", default="walk", help="g1 only: motions/<motion>.npz")
 p.add_argument("--perception", default="map", choices=["map", "yolo"], help="pinky only: where the road view comes from")
 p.add_argument("--num_envs", type=int, default=None)
 p.add_argument("--max_iterations", type=int, default=None)
-p.add_argument("--seed", type=int, default=42)
+p.add_argument("--seed", type=int, default=None, help="default 42 (swingup: 1)")
+add_gap_args(p)
 AppLauncher.add_app_launcher_args(p)
 args = p.parse_args()
 app = AppLauncher(args).app
@@ -43,11 +48,17 @@ def main():
         env_cfg.scene.num_envs = args.num_envs
     if args.max_iterations:
         runner_cfg.max_iterations = args.max_iterations
-    env_cfg.seed = runner_cfg.seed = args.seed
+    env_cfg.seed = runner_cfg.seed = args.seed if args.seed is not None else getattr(task, "SEED", 42)
 
-    env = ManagerBasedRLEnv(cfg=env_cfg)
-    print(f"[train] {runner_cfg.experiment_name}: {env.num_envs} envs, "
-          f"observation {env.observation_manager.group_obs_dim['policy'][0]}, action {env.action_manager.total_action_dim}")
+    if hasattr(task, "make_env"):          # swingup: a direct env
+        env = task.make_env(env_cfg)
+        print(f"[train] {runner_cfg.experiment_name}: {env.num_envs} envs, "
+              f"observation {env_cfg.observation_space}, action {env_cfg.action_space}")
+        print(f"[train] gap: {task.gap_text(env_cfg.gap)}")
+    else:
+        env = ManagerBasedRLEnv(cfg=env_cfg)
+        print(f"[train] {runner_cfg.experiment_name}: {env.num_envs} envs, observation "
+              f"{env.observation_manager.group_obs_dim['policy'][0]}, action {env.action_manager.total_action_dim}")
     log_dir = LOG_DIR / runner_cfg.experiment_name / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     runner = OnPolicyRunner(RslRlVecEnvWrapper(env), runner_cfg.to_dict(), log_dir=str(log_dir), device="cuda:0")
 

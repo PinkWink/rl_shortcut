@@ -31,8 +31,14 @@ python scripts/check_install.py --headless      # answer Yes to the EULA on the 
 | `scripts/get_model.sh go2.pt` | a model received from the instructor: download folder → `models/`; then `play.py --checkpoint models/go2.pt` |
 | `scripts/play.py --task ... [--checkpoint name\|path]` | run a policy, print falls and tracking |
 | `scripts/play.py --task pinky --perception yolo --enable_cameras` | the Pinky policy driven by its camera + YOLO instead of the floor map |
+| `scripts/train.py --task swingup [--name N --delay_ms 40 --accel 0.8 --viscous 2 --coulomb 2 --sensor]` | sim-to-real pages: pendulum swing-up, with the gap to the "real" kit as options (one value, or LOW HIGH) |
+| `scripts/swingup_play.py [--real] [--checkpoint name\|path] [--onnx file] [--trace file.csv]` | run a swing-up policy in my simulation or on the "real" kit, count how often the pendulum stands |
+| `scripts/real_measure.py --test swing\|step` | measure the "real" kit: free swing, step response → `outputs/sim2real/*.csv` |
+| `scripts/swingup_fit.py --test swing\|step` | find the friction / delay / acceleration gain that reproduce those records (hundreds of candidates at once) |
+| `scripts/plot_trace.py sim.csv real.csv [--zoom 0.4]`, `scripts/export_onnx.py` | overlay two traces; export a swing-up policy as `policy.onnx` |
 
-`checkpoints/` holds the policies trained for the lecture (pendulum, pinky, go2, g1_walk, g1_bruce_lee);
+`checkpoints/` holds the policies trained for the lecture (pendulum, pinky, go2, g1_walk, g1_bruce_lee,
+swingup, swingup_delay, swingup_measured, swingup_final);
 `play.py` uses them when `logs/` has no run of that experiment.
 
 ## Data
@@ -46,6 +52,11 @@ or save the file attached to the lecture page as `checkpoints/pinky_road_seg.pt`
 `assets/pinklab_pendulum/` is the PinkLAB rotary inverted pendulum kit (URDF, meshes, and the USD made from them by
 `tools/convert_pendulum.py`; colliders come from the visual meshes, since PhysX starts thousands of shape-less
 articulations very slowly).
+
+The sim-to-real pages use the pendulum without the coin (6.94 g): `model_v3_nodisc.urdf`, `usd_nodisc/`
+(`tools/convert_pendulum.py --nodisc`). Their "real" kit is `rl_shortcut/real_pendulum.pyc`: a stand-in simulated in
+Isaac Sim whose delay, friction, motor gain and sensors differ from `rl_shortcut/swingup_env.py`. It ships compiled
+(Python 3.11) without its source on purpose: the pages find its values by measurement.
 
 `motions/*.npz` are converted with `tools/convert_motion.py` from
 [openhe/g1-retargeted-motions](https://huggingface.co/datasets/openhe/g1-retargeted-motions) (MIT):

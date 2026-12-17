@@ -12,7 +12,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ORDER = ["02_setup", "03_physics", "04_pendulum_env", "05_pendulum_train", "11_pinky_yolo", "12_pinky_drive",
-         "06_go2_usd", "07_go2_env", "08_go2_train", "09_g1_walk", "10_g1_kungfu"]        # the order of the course
+         "06_go2_usd", "07_go2_env", "08_go2_train", "09_g1_walk", "10_g1_kungfu",
+         "13_sim2real_gap", "14_sim2real_delay", "15_sim2real_measure", "16_sim2real_randomize"]        # the order of the course
 
 
 def blocks(page):

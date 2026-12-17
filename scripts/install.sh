@@ -95,11 +95,12 @@ for pkg in isaaclab isaaclab_rl isaaclab_tasks rsl-rl-lib; do
     || fail "Isaac Lab 의 $pkg 가 설치되지 않았습니다. 위 출력의 ERROR 줄을 확인하고 다시 실행하세요."
 done
 
-step "이 과정의 패키지 (rl_shortcut, YOLO, joblib)"
+step "이 과정의 패키지 (rl_shortcut, YOLO, joblib, onnxruntime)"
 PYTHONWARNINGS=ignore pip install -q -e . -c constraints.txt      # setuptools 의 editable 안내문은 숨김
 # shellcheck disable=SC2086
 retry pip install -q --no-deps -c constraints.txt $YOLO || fail "ultralytics 설치 실패. 다시 실행하세요."     # --no-deps: numpy 2.x 방지
 retry pip install -q --no-deps -c constraints.txt joblib || fail "joblib 설치 실패. 다시 실행하세요."            # tools/convert_motion.py 가 동작 파일(.pkl)을 읽을 때 씀
+retry pip install -q --no-deps -c constraints.txt onnxruntime flatbuffers || fail "onnxruntime 설치 실패. 다시 실행하세요."   # sim-to-real: ONNX 로 내보낸 정책 실행
 
 step "버전 확인"
 python - <<'EOF' || fail "검증한 버전과 다른 패키지가 있습니다. rm -rf .venv 후 다시 실행하세요."

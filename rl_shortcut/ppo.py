@@ -7,8 +7,8 @@ from rl_shortcut import CHECKPOINT_DIR, LOG_DIR
 
 
 def make_ppo_cfg(experiment, max_iterations, hidden=(256, 128, 64), steps_per_env=24,
-                 entropy_coef=0.005, init_noise_std=1.0, save_interval=50):
-    return RslRlOnPolicyRunnerCfg(
+                 entropy_coef=0.005, init_noise_std=1.0, save_interval=50, critic_hidden=None, gamma=0.99):
+    cfg = RslRlOnPolicyRunnerCfg(
         experiment_name=experiment,
         max_iterations=max_iterations,
         num_steps_per_env=steps_per_env,      # rollout length per env before each update
@@ -26,9 +26,12 @@ def make_ppo_cfg(experiment, max_iterations, hidden=(256, 128, 64), steps_per_en
             value_loss_coef=1.0, use_clipped_value_loss=True, clip_param=0.2,
             entropy_coef=entropy_coef, num_learning_epochs=5, num_mini_batches=4,
             learning_rate=1.0e-3, schedule="adaptive", desired_kl=0.01,
-            gamma=0.99, lam=0.95, max_grad_norm=1.0,
+            gamma=gamma, lam=0.95, max_grad_norm=1.0,
         ),
     )
+    if critic_hidden:                          # a critic larger than the actor (swingup)
+        cfg.policy.critic_hidden_dims = list(critic_hidden)
+    return cfg
 
 
 def latest_checkpoint(experiment):
